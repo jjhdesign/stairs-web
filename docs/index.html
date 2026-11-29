@@ -122,6 +122,7 @@ body.intro-done .lbl,body.no-intro .lbl{display:none}
   body.mobile .lbl.l1{left:2vw;right:auto;top:.94vh}
   body.mobile .lbl.l2{left:calc(4.3vw - .5em);top:35.2vh;transform:none;animation-name:lblIn}
   body.mobile .lbl.l3{left:2vw;right:auto;top:auto;bottom:1vh}
+  body.mobile.intro-out .lbl.l2{animation-name:lblOut}                        /* the middle line leaves with the others (it used to replay its entrance) */
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:760px){body:not(.mobile) .lbl.l2{display:none}}
