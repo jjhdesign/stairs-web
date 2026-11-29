@@ -11,65 +11,186 @@
    COLOUR and TYPE: charcoal ground like the catalogue photos, porcelain white; no type
    LAYOUT: scene fills the screen, one slim dock of modules and tools at the bottom */
 :root{color-scheme:dark}
+@font-face{font-family:Anton;src:url(data:font/woff2;base64,__FONT__) format('woff2');font-weight:400;font-style:normal;font-display:block}
 html,body{margin:0;height:100%;background:#1f1f1f;overflow:hidden}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
-.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 95% at 50% 52%,transparent 50%,rgba(0,0,0,.5))}
-.dock{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:6px;border-radius:16px;background:rgba(18,18,18,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none}
+/* the dock: a slim frosted pill, hairline edge, muted icons that light up on hover, a small dot under whatever is on. No words, no coloured accents. */
+.dock{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;align-items:center;padding:5px;border-radius:18px;     /* outer radius = button radius + padding + border (12 + 5 + 1), so the lit square and the bar curve together */
+    background:linear-gradient(180deg,rgba(44,44,44,.58),rgba(22,22,22,.66));backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25);border:1px solid rgba(255,255,255,.085);box-shadow:0 16px 44px rgba(0,0,0,.4);max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none}
 .dock::-webkit-scrollbar{display:none}
-.dock button{flex:none;width:52px;height:52px;border:0;border-radius:11px;background:transparent;display:grid;place-items:center;cursor:pointer;color:#e8e6e1;padding:0;transition:background .15s}
-.dock button:hover{background:rgba(255,255,255,.08)}
-.dock button[aria-pressed=true]{background:rgba(255,255,255,.2)}
-#bSound[aria-pressed=true],#bPeople[aria-pressed=true]{background:transparent}#bPeople[aria-pressed=true]:hover{background:rgba(255,255,255,.08)}#bSound[aria-pressed=true]:hover{background:rgba(255,255,255,.08)}
-.dock button:focus-visible{outline:2px solid #e8e6e1;outline-offset:1px}
-.dock button:disabled{opacity:.35;cursor:default}
+.dock{transition:opacity .9s ease}.dock[inert]{opacity:.3}
+body.intro-lock .dock{opacity:0}
+.dock button{position:relative;flex:none;width:44px;height:44px;border:0;border-radius:12px;background:transparent;display:grid;place-items:center;cursor:pointer;color:#b9b6b0;padding:0;transition:background .22s ease,color .22s ease,opacity .22s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+.dock button:hover{background:rgba(255,255,255,.075);color:#fff}
+.dock button:active{transform:scale(.93)}
+.dock button[aria-pressed=true]{background:rgba(255,255,255,.1);color:#fff}
+.dock button[aria-pressed=true]::after{content:'';position:absolute;bottom:2px;left:50%;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:#fff;opacity:.85}
+#bSound[aria-pressed=true],#bPeople[aria-pressed=true]{background:transparent;color:#b9b6b0}      /* on is the normal state: nothing lit */
+#bSound[aria-pressed=true]::after,#bPeople[aria-pressed=true]::after{display:none}
+#bSound[aria-pressed=true]:hover,#bPeople[aria-pressed=true]:hover{background:rgba(255,255,255,.075);color:#fff}
+#bSound[aria-pressed=false],#bPeople[aria-pressed=false]{color:#77756f}
+.dock button:focus-visible{outline:1.5px solid rgba(255,255,255,.7);outline-offset:-3px}
+.dock button:disabled{opacity:.3;cursor:default}
 .dock button[hidden]{display:none}
+/* tooltip for the dock: a dark warm-grey pill (a notch lighter than the bar, not black) with white words, floating above the bar (the browser's own white box is off: no title attributes) */
+#tip{position:fixed;left:0;top:0;z-index:20;pointer-events:none;padding:8px 13px;border-radius:999px;background:rgba(58,57,54,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#f4f2ed;border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 24px rgba(0,0,0,.35);
+  font:500 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;
+  opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease,visibility 0s .16s}
+#tip.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s ease,transform .16s ease}
+@media(hover:none){#tip{display:none}}
+/* volume: the same pill, with a fine slider (1 step = 1 %), shown at once when the sound button is hovered or focused */
+#vol{position:fixed;left:0;top:0;z-index:21;display:flex;align-items:center;gap:11px;height:34px;padding:0 15px 0 16px;border-radius:999px;background:rgba(58,57,54,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease,visibility 0s .16s}
+#vol.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s ease,transform .16s ease}
+#vol::after{content:'';position:absolute;left:-8px;right:-8px;top:100%;height:18px}       /* keeps the pill open while the pointer travels down to the button */
+#vol input{-webkit-appearance:none;appearance:none;width:116px;height:20px;margin:0;background:transparent;cursor:pointer;--v:70%;outline:none}
+#vol input::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(to right,#f4f2ed var(--v),rgba(255,255,255,.2) var(--v))}
+#vol input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.45);transition:transform .12s ease}
+#vol input:hover::-webkit-slider-thumb,#vol input:focus-visible::-webkit-slider-thumb{transform:scale(1.25)}
+#vol input::-moz-range-track{height:3px;border-radius:2px;background:rgba(255,255,255,.2)}
+#vol input::-moz-range-progress{height:3px;border-radius:2px;background:#f4f2ed}
+#vol input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
+#vol .n{min-width:2.3em;text-align:right;font:500 11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#d3d0ca}
+#vol.off .n{opacity:.45}
+@media(hover:none){#vol{display:none}}
+/* phone: only what can be done with a thumb */
+body.mobile #mods,body.mobile #bRot,body.mobile #bDel,body.mobile #bUndo,body.mobile #bClear,body.mobile #bPeople,body.mobile #bFollow,body.mobile #bTogether,body.mobile #bLeave,body.mobile .dots,body.mobile .sep{display:none !important}
+#bNext{display:none}body.mobile #bNext{display:grid}
+#bOverview{display:none}body.mobile.fp #bOverview{display:grid}
+#joy,#jumpBtn{display:none}
+body.mobile.fp #joy{display:block}body.mobile.fp #jumpBtn{display:grid}
+#joy{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 76px);width:112px;height:112px;border-radius:50%;z-index:15;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:rgba(40,39,37,.4);border:1.5px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.34);box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none}
+#jumpBtn{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 88px);width:70px;height:70px;padding:0;border-radius:50%;z-index:15;touch-action:none;place-items:center;
+  background:rgba(40,39,37,.4);border:1.5px solid rgba(255,255,255,.2);color:#f1efea;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
+#jumpBtn:active{background:rgba(255,255,255,.22)}
+#jumpBtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#about .notice{margin:0 0 24px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.07);color:#ece9e3;
+  font:500 13px/1.75 -apple-system,BlinkMacSystemFont,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;word-break:keep-all}
+/* the artist's statement: a quiet card over a dimmed, blurred scene */
+#about{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;background:rgba(10,10,10,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s .28s}
+#about.on{opacity:1;visibility:visible;transition:opacity .28s ease}
+#about .card{position:relative;box-sizing:border-box;width:min(560px,100%);max-height:min(90vh,820px);overflow:auto;padding:38px 44px 34px;border-radius:22px;background:rgba(40,39,37,.97);
+  border:1px solid rgba(255,255,255,.09);box-shadow:0 30px 80px rgba(0,0,0,.5);color:#ece9e3;transform:translateY(12px) scale(.985);transition:transform .34s cubic-bezier(.2,.8,.2,1);scrollbar-width:none}                 /* still scrolls (wheel, touch, keys), just no bar */
+#about .card::-webkit-scrollbar{display:none}
+#about.on .card{transform:none}
+#about .kicker{margin:0 0 14px;font:500 11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#a29f98}
+#about h2{margin:0 0 22px;font:400 46px/1 Anton,sans-serif;letter-spacing:.01em;color:#fff}
+#about p.t{margin:0 0 12px;font:400 14px/1.82 -apple-system,BlinkMacSystemFont,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;color:#dedbd5;word-break:keep-all}
+#about p.t:last-child{margin-bottom:0}
+#about hr{border:0;height:1px;margin:24px 0 20px;background:rgba(255,255,255,.1)}
+#about .kicker.site{margin-bottom:14px}
+#about .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;padding-top:22px;border-top:1px solid rgba(255,255,255,.1)}
+#about .links a{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.06);color:#ece9e3;text-decoration:none;
+  font:500 12.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;letter-spacing:.02em;transition:background .2s ease,color .2s ease}
+#about .links a:hover,#about .links a:focus-visible{background:rgba(255,255,255,.14);color:#fff;outline:none}
+#about .links svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+#aboutClose{position:absolute;top:14px;right:14px;width:36px;height:36px;border:0;border-radius:12px;background:transparent;color:#b9b6b0;cursor:pointer;display:grid;place-items:center;transition:background .2s ease,color .2s ease}
+#aboutClose:hover,#aboutClose:focus-visible{background:rgba(255,255,255,.09);color:#fff;outline:none}
+#aboutClose svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+@media(max-width:600px){#about .card{padding:36px 26px 30px}#about h2{font-size:38px}}
+/* phone: the statement is a full page, not a card, and the notice is plain text (no box inside the page) */
+body.mobile #about{padding:0;place-items:stretch;background:#222120;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.mobile #about .card{width:100%;max-width:none;max-height:none;height:100%;border-radius:0;border:0;box-shadow:none;background:transparent;transform:none;
+  padding:calc(env(safe-area-inset-top) + 64px) max(26px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 40px) max(26px,env(safe-area-inset-left))}
+body.mobile #aboutClose{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 12px)}
+body.mobile #about .notice{margin:0 0 30px;padding:0;border-radius:0;background:none;color:#cbc8c2}
+/* the save menu: the same pill, two choices */
+#exp{position:fixed;left:0;top:0;z-index:22;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(58,57,54,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease,visibility 0s .16s}
+#exp.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s ease,transform .16s ease}
+#exp button{border:0;border-radius:999px;background:transparent;color:#f4f2ed;cursor:pointer;padding:9px 15px;white-space:nowrap;transition:background .18s ease;
+  font:500 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;letter-spacing:.01em}
+#exp button:hover,#exp button:focus-visible{background:rgba(255,255,255,.12);outline:none}
+#bTogether.flash,#bExport.flash{animation:pulse .7s ease-out}
+/* the three small lines of the poster; positions follow the design frame (1906 x 940) as fractions of the screen */
+.lbl{position:fixed;margin:0;font:400 max(9px,1.26vw)/normal Anton,sans-serif;color:#fff;white-space:nowrap;pointer-events:none;user-select:none}
+.lbl.l1{left:3.46vw;top:55.96vh}
+.lbl.l2{left:50%;top:56.81vh;transform:translateX(-50%)}
+.lbl.l3{right:3.04vw;top:57.87vh}
+.lbl{opacity:0;animation:lblIn .9s ease-out .7s forwards}
+body.intro-out .lbl{animation:lblOut .8s ease-in forwards}
+body.intro-done .lbl,body.no-intro .lbl{display:none}
+@keyframes lblIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes lblOut{from{opacity:1}to{opacity:0}}
+.lbl.l2{animation-name:lblIn2}body.intro-out .lbl.l2{animation-name:lblOut}
+@keyframes lblIn2{from{opacity:0;transform:translateX(-50%) translateY(6px)}to{opacity:1;transform:translateX(-50%)}}
+@media (orientation:portrait){
+  body.mobile .lbl{writing-mode:vertical-rl;font-size:max(9px,3.05vw)}                  /* turned a quarter, reading downwards, like the word */
+  body.mobile .lbl.l1{left:2vw;right:auto;top:.94vh}
+  body.mobile .lbl.l2{left:calc(4.3vw - .5em);top:35.2vh;transform:none;animation-name:lblIn}
+  body.mobile .lbl.l3{left:2vw;right:auto;top:auto;bottom:1vh}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:760px){body:not(.mobile) .lbl.l2{display:none}}
 .dots{flex:none;display:flex;gap:5px;align-items:center;padding:0 4px}
 .dots:empty{display:none}
-.dots i{width:9px;height:9px;border-radius:50%;display:block;box-shadow:0 0 0 1.5px rgba(255,255,255,.28)}
+.dots i{width:8px;height:8px;border-radius:50%;display:block;box-shadow:0 0 0 1.5px rgba(255,255,255,.22)}
 @keyframes pulse{0%{background:rgba(255,255,255,.34)}100%{background:transparent}}
 @keyframes shake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
-#bTogether.flash{animation:pulse .7s ease-out}
 #bTogether.err{animation:shake .4s}
-.dock img{width:48px;height:48px;pointer-events:none}
-.dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.sep{flex:none;width:1px;height:28px;background:rgba(255,255,255,.16);margin:0 4px}
-@media(max-width:600px){.dock button{width:44px;height:44px}.dock img{width:40px;height:40px}.dock svg{width:20px;height:20px}}
+.dock img{width:34px;height:34px;pointer-events:none;opacity:.8;transition:opacity .22s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+.dock button:hover img{opacity:1;transform:translateY(-1px)}.dock button[aria-pressed=true] img{opacity:1}
+.dock svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.sep{flex:none;width:1px;height:18px;background:rgba(255,255,255,.11);margin:0 7px}
+@media(max-width:600px){.dock{border-radius:16px}.dock button{width:40px;height:40px;border-radius:10px}.dock img{width:30px;height:30px}.dock svg{width:18px;height:18px}.sep{margin:0 4px}}
 </style>
 <script type="importmap">__IMPORTMAP__</script>
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
-<div class="vig"></div>
+<h1 class="sr">Distortion</h1>
+<p class="lbl l1">The 43rd Graduation Exhibition</p>
+<p class="lbl l2">Seoul National University of Science and Technology</p>
+<p class="lbl l3">Dept. of Ceramic Art and Design</p>
 <div class="dock" id="dock">
   <div id="mods" style="display:flex;gap:4px"></div>
   <div class="sep"></div>
-  <button id="bRot" aria-label="회전" title="회전 (방향키, WASD)"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
-  <button id="bDel" aria-label="지우기" title="지우기 (우클릭)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
-  <button id="bUndo" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
-  <button id="bClear" aria-label="모두 비우기" title="모두 비우기"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></button>
+  <button id="bRot" aria-label="회전" data-tip="회전 (방향키, WASD)"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <button id="bDel" aria-label="지우기" data-tip="지우기 (우클릭)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  <button id="bUndo" aria-label="되돌리기" data-tip="되돌리기 (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button id="bClear" aria-label="모두 비우기" data-tip="모두 비우기"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></button>
   <div class="sep"></div>
-  <button id="bPreset" aria-label="작가의 조합" title="작가의 조합"><svg viewBox="0 0 24 24"><path d="M4 20h5v-5h5v-5h5V5"/><path d="M4 15h5M9 10h5M14 5h5"/></svg></button>
-  <button id="bSound" aria-label="소리" title="소리" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/><path class="x1" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg></button>
-  <button id="bPeople" aria-label="사람 보이기" title="사람 보이기" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="6" r="2.2"/><path d="M8 9.5v5.5M5 21l3-6 3 6"/><circle cx="16" cy="6" r="2.2"/><path d="M16 9.5v5.5M13 21l3-6 3 6"/><path class="x2" d="M4 4l16 16" style="display:none"/></svg></button>
-  <button id="bFollow" aria-label="사람 따라가기" title="사람 따라가기 (사람 클릭, 드래그로 방향, WASD로 이동)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.5"/><path d="M12 9v6M8 21l4-6 4 6M7.5 12h9"/></svg></button>
+  <button id="bPreset" aria-label="작가의 조합" data-tip="작가의 조합"><svg viewBox="0 0 24 24"><path d="M4 20h5v-5h5v-5h5V5"/><path d="M4 15h5M9 10h5M14 5h5"/></svg></button>
+  <button id="bNext" aria-label="다른 사람" data-tip="다른 사람"><svg viewBox="0 0 24 24"><path d="M5 8h13M14 4l4 4-4 4"/><path d="M19 16H6M10 12l-4 4 4 4"/></svg></button>
+  <button id="bOverview" aria-label="전체 보기" data-tip="전체 보기"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button id="bSound" aria-label="소리" data-tip="소리" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M19 7a7 7 0 0 1 0 10"/><path class="x1" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg></button>
+  <button id="bPeople" aria-label="사람 보이기" data-tip="사람 보이기" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="6" r="2.2"/><path d="M8 9.5v5.5M5 21l3-6 3 6"/><circle cx="16" cy="6" r="2.2"/><path d="M16 9.5v5.5M13 21l3-6 3 6"/><path class="x2" d="M4 4l16 16" style="display:none"/></svg></button>
+  <button id="bFollow" aria-label="사람 따라가기" data-tip="사람 따라가기 · WASD 이동 · Shift 달리기 · Space 점프" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.5"/><path d="M12 9v6M8 21l4-6 4 6M7.5 12h9"/></svg></button>
   <div class="sep"></div>
-  <button id="bTogether" aria-label="친구와 함께" title="친구와 함께 (링크 복사)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg></button>
+  <button id="bTogether" aria-label="친구와 함께" data-tip="친구와 함께 (링크 복사)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg></button>
   <span class="dots" id="dots"></span>
-  <button id="bLeave" aria-label="함께 나가기" title="함께 나가기" hidden><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg></button>
+  <button id="bLeave" aria-label="함께 나가기" data-tip="함께 나가기" hidden><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg></button>
+  <div class="sep"></div>
+  <button id="bExport" aria-label="사진으로 저장" data-tip="사진으로 저장" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg></button>
+  <button id="bAbout" aria-label="작가 의도" data-tip="작가 의도" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2M12 7.9h.01"/></svg></button>
 </div>
+<div id="tip" role="tooltip"></div>
+<div id="about" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" aria-hidden="true"><div class="card"><button id="aboutClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p class="notice" id="aboutNotice" hidden>모바일에서는 기능이 제한됩니다. 계단 쌓기와 함께 만들기는 PC에서 이용해 주세요.<br>여기서는 완성된 작품 속을 1인칭 시점으로 걸어 볼 수 있습니다.</p><p class="kicker">Artist's Statement</p><h2 id="aboutTitle">Distortion</h2><div id="aboutBody"></div></div></div>
+<div id="joy" aria-label="이동"><i></i></div>
+<button id="jumpBtn" aria-label="점프"><svg viewBox="0 0 24 24"><path d="M12 18V6M7 11l5-5 5 5"/></svg></button>
+<div id="exp" role="menu" aria-label="사진으로 저장"><button role="menuitem" data-bg="1">PNG · 배경 포함</button><button role="menuitem" data-bg="0">PNG · 배경 투명</button></div>
+<div id="vol" role="group" aria-label="볼륨"><input id="volRange" type="range" min="0" max="100" step="1" value="70" aria-label="볼륨"><span class="n" id="volNum">70</span></div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 {
 const DATA = __DATA__;
+const TEXTURE = __TEXTURE__;
 const ORDER = ['P','C4','S3','S4','C1','Q'];
 const V = (a)=>new THREE.Vector3(a[0],a[1],a[2]);
 const EPS = 0.06;
+// Phones get a reduced page: the finished structure, seen through one person's eyes (first person), no building. ?mobile=1 / ?mobile=0 force it for testing.
+const MOBILE = (() => { const q = new URLSearchParams(location.search).get('mobile'); if (q === '1') return true; if (q === '0') return false;
+  return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; })();
+if (MOBILE) document.body.classList.add('mobile');
 
 /* ---------- renderer / scene ---------- */
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, stencil:true, alpha:true});      // alpha only matters for the see-through photo; the screen is opaque
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -78,9 +199,9 @@ renderer.setClearColor('#1f1f1f');
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#1f1f1f', 22, 55);
 const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
-camera.position.set(10, 9, 13);
+camera.position.set(-25.2577, 5.5938, 7.1249);   // the opening view
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 0.8, 0);
+controls.target.set(-0, 3.2044, -0);
 controls.enableDamping = true;
 controls.maxPolarAngle = 1.48; controls.minDistance = 4; controls.maxDistance = 60;
 controls.mouseButtons = {LEFT:THREE.MOUSE.ROTATE, MIDDLE:THREE.MOUSE.PAN, RIGHT:THREE.MOUSE.ROTATE};
@@ -99,10 +220,204 @@ scene.add(spot, spot.target);
 const fill = new THREE.DirectionalLight('#dfe6f0', 0.35); fill.position.set(8, 5, 6); scene.add(fill);
 
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(400,400), new THREE.MeshStandardMaterial({color:'#4a4947', roughness:1}));
-floor.receiveShadow = true; W.add(floor);
+floor.receiveShadow = true; floor.renderOrder = 0; W.add(floor);
 
-const mat = new THREE.MeshStandardMaterial({color:'#f3f1ec', roughness:0.82, metalness:0});
-const matDel = new THREE.MeshStandardMaterial({color:'#e9b9ad', roughness:0.82});
+/* ---------- title: a huge word that stands behind the structure but in front of the floor ---------- */
+// Drawn as a screen-sized quad after the floor and before every module (renderOrder 0 < 1 < 2), with no depth test, so the
+// structure and the walkers always cover it. Layout follows the design frame: width-fitted, near the top of the screen.
+const TITLE = 'Distortion', TITLE_W = 0.933, TITLE_X = 0.034, TITLE_TOP = 0.0553;
+const titleCv = document.createElement('canvas'), titleTex = new THREE.CanvasTexture(titleCv);
+titleTex.minFilter = titleTex.magFilter = THREE.LinearFilter; titleTex.generateMipmaps = false;
+const SKIP_INTRO = /[#&]r=/.test(location.hash) || matchMedia('(prefers-reduced-motion: reduce)').matches;     // friends arriving by link, or reduced motion: no opening animation
+const titleU = {uMap:{value:titleTex}, uTime:{value:0}, uTimeOut:{value:-1}, uShift:{value:0.4}, uBase:{value:0}, uVert:{value:0}, uB:{value:new Float32Array(11).map((_, i) => i/10)}};
+// Letters rise out of the baseline one after another (uTime), and later sink back under it (uTimeOut). The picture is cut at the baseline,
+// so it looks like they come out of the floor. Alpha blending is switched on by hand (CustomBlending) so the quad can stay in the opaque
+// pass, ahead of the modules, and still fade.
+const titleMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms:titleU, depthTest:false, depthWrite:false,
+  blending:THREE.CustomBlending, blendEquation:THREE.AddEquation, blendSrc:THREE.SrcAlphaFactor, blendDst:THREE.OneMinusSrcAlphaFactor, blendSrcAlpha:THREE.ZeroFactor, blendDstAlpha:THREE.OneFactor,
+  stencilWrite:true, stencilRef:1, stencilFunc:THREE.AlwaysStencilFunc, stencilZPass:THREE.ReplaceStencilOp,     // marks the letters so the vignette leaves them white
+  vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader:`uniform sampler2D uMap; uniform float uTime, uTimeOut, uShift, uBase, uVert, uB[11]; varying vec2 vUv;
+    void main(){
+      bool vert = uVert > 0.5;                               // vertical: the word runs down the screen, its baseline is on the left, the letters stand out to the right
+      if (vert ? vUv.x < uBase : vUv.y < uBase) discard;
+      float c = vert ? 1.0 - vUv.y : vUv.x;                  // where along the word this pixel is
+      int idx = 0; for (int i = 1; i < 10; i++) if (c >= uB[i]) idx = i;
+      float fi = float(idx);
+      float e = clamp((uTime - fi*0.07) / 0.75, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
+      float o = uTimeOut < 0.0 ? 0.0 : clamp((uTimeOut - fi*0.05) / 0.7, 0.0, 1.0); o *= o;
+      float d = uShift * ((1.0 - e) + o);
+      float a = texture2D(uMap, vUv + (vert ? vec2(d, 0.0) : vec2(0.0, d))).a * e * (1.0 - o);
+      if (a < 0.02) discard;
+      gl_FragColor = vec4(1.0, 1.0, 1.0, a);
+    }`}));
+titleMesh.frustumCulled = false; titleMesh.renderOrder = 1; scene.add(titleMesh);
+function drawTitle(){
+  const pr = renderer.getPixelRatio(), cw = Math.max(1, Math.round(innerWidth*pr)), ch = Math.max(1, Math.round(innerHeight*pr)), ctx = titleCv.getContext('2d');
+  // a phone held upright follows Figma frame 2: the word is turned a quarter and runs the full height down the right edge (letter tops to the right)
+  const vertical = MOBILE && innerHeight > innerWidth;
+  titleU.uVert.value = vertical ? 1 : 0;
+  titleCv.width = cw; titleCv.height = ch; ctx.clearRect(0, 0, cw, ch);
+  ctx.font = '200px Anton'; const m0 = ctx.measureText(TITLE), size = 200 * (vertical ? 0.985*ch : TITLE_W*cw) / (m0.actualBoundingBoxLeft + m0.actualBoundingBoxRight);
+  ctx.font = size + 'px Anton'; ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
+  const m = ctx.measureText(TITLE), cap = ctx.measureText('D').actualBoundingBoxAscent, n = TITLE.length;
+  if (vertical) {
+    const xBase = cw*(1 - 0.008) - cap, y0 = 0.007*ch + m.actualBoundingBoxLeft;            // baseline x, and where the first letter starts
+    ctx.save(); ctx.translate(xBase, y0); ctx.rotate(Math.PI/2); ctx.fillText(TITLE, 0, 0); ctx.restore();
+    for (let i = 0; i <= n; i++) titleU.uB.value[i] = i === 0 ? 0 : i === n ? 1 : (y0 + ctx.measureText(TITLE.slice(0, i)).width) / ch;
+    titleU.uBase.value = (xBase - 3) / cw; titleU.uShift.value = (cap + 6) / cw;
+  } else {
+    const x0 = TITLE_X*cw + m.actualBoundingBoxLeft, base = TITLE_TOP*ch + cap;
+    ctx.fillText(TITLE, x0, base);
+    for (let i = 0; i <= n; i++) titleU.uB.value[i] = i === 0 ? 0 : i === n ? 1 : (x0 + ctx.measureText(TITLE.slice(0, i)).width) / cw;
+    titleU.uBase.value = 1 - (base + 3) / ch; titleU.uShift.value = (cap + 6) / ch;
+  }
+  if (!intro.started) startIntro();
+  titleTex.dispose(); titleTex.needsUpdate = true;                 // a new size needs new GPU storage
+}
+// The edge darkening used to be a CSS overlay above everything, which greyed the top of the letters. Now it is a quad drawn last
+// that skips every pixel the title marked in the stencil buffer. Same gradient as before: ellipse 120% x 95% at 50% 52%, clear to 50%, black .5 at the rim.
+const vigMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  transparent:true, depthTest:false, depthWrite:false,
+  stencilWrite:true, stencilRef:1, stencilFunc:THREE.NotEqualStencilFunc, stencilFail:THREE.KeepStencilOp, stencilZFail:THREE.KeepStencilOp, stencilZPass:THREE.KeepStencilOp,
+  vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader:'varying vec2 vUv; void main(){ float d = length(vec2((vUv.x - 0.5) / 1.2, ((1.0 - vUv.y) - 0.52) / 0.95)); gl_FragColor = vec4(0.0, 0.0, 0.0, 0.5 * clamp((d - 0.5) / 0.5, 0.0, 1.0)); }'}));
+vigMesh.frustumCulled = false; vigMesh.renderOrder = 10; scene.add(vigMesh);
+
+/* ---------- opening: poster words, turntable, the structure sinks away, one stair is left and the camera moves in ---------- */
+// Timeline (seconds): 0-4 the words rise and the structure turns 60 degrees; 4-5.4 the words sink; from 4.2 the pieces sink into the floor
+// top first (the people are gone at once) while the highest type-1 stair drops to the middle of the floor; 6.8 the sunken pieces are really
+// removed and that one stair is the only module left; 6 to 9 the camera moves in on it; at 9 the controls open.
+// Nothing can be touched until then: the page swallows every pointer, key and wheel event and the dock is inert. People who arrive through
+// a friend's link (and reduced-motion visitors) skip all of this: the first get their friend's structure, the others start at the end.
+const intro = {started:false, active:false, locked:false, t0:0, tOut:-1, HOLD:4.0, OUT:1.4, SPIN:Math.PI/3, spin:null, mobile:MOBILE,
+               DIS0:4.2, SINK_STAGGER:1.6, SINK:0.9, FALL0:0.8, FALL:1.5, SWAP:6.8, CAM0:6.0, CAMD:3.0, END:9.0, CLOSE:8.5, ELEV:24,
+               dis:null, swapped:false, skipped:false, cam:null};
+const dockEl = document.getElementById('dock');
+/* ---------- dock tooltips ---------- */
+const tipEl = document.getElementById('tip');
+let tipFor = null, tipTimer = 0, tipHiddenAt = -1e9;
+function placeTip(btn){
+  const r = btn.getBoundingClientRect(), d = dockEl.getBoundingClientRect(), w = tipEl.offsetWidth;
+  tipEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width/2 - w/2)) + 'px';
+  tipEl.style.top = (d.top - tipEl.offsetHeight - 10) + 'px';
+}
+function showTip(btn){ if (btn.id === 'bSound') { showVol(); return; } if (!btn.dataset.tip || btn.disabled || dockEl.inert) return; tipFor = btn; tipEl.textContent = btn.dataset.tip; placeTip(btn); tipEl.classList.add('on'); }
+function hideTip(){ clearTimeout(tipTimer); if (tipFor) tipHiddenAt = performance.now(); tipFor = null; tipEl.classList.remove('on'); }
+function setTip(btn, text){ btn.dataset.tip = text; if (tipFor === btn) { tipEl.textContent = text; placeTip(btn); } }
+const tipButton = e => e.target.closest && e.target.closest('button[data-tip]');
+dockEl.addEventListener('pointerover', e => {
+  if (e.pointerType && e.pointerType !== 'mouse') return;
+  const b = tipButton(e); if (!b || b === tipFor) return;
+  if (b.id === 'bSound') { clearTimeout(tipTimer); showVol(); return; }                // volume: at once
+  clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(b), performance.now() - tipHiddenAt < 300 ? 0 : 260);         // straight to the next one when moving along the bar
+});
+dockEl.addEventListener('pointerout', e => { const b = tipButton(e); if (b && !(e.relatedTarget && b.contains(e.relatedTarget))) hideTip(); });
+dockEl.addEventListener('focusin', e => { const b = tipButton(e); if (b && b.matches(':focus-visible')) showTip(b); });
+dockEl.addEventListener('focusout', hideTip);
+addEventListener('resize', hideTip);
+const stairMatrix = () => floorM('P', new THREE.Vector3(0, 0, 0), new THREE.Matrix3());          // the one stair that stays: type 1, flat on the floor, in the middle
+function closeView(){                                    // same side as the saved view, a little higher, near the stair
+  const M = stairMatrix(), bb = new THREE.Box3().setFromPoints(T.P.corners.map(c => c.clone().applyMatrix4(M)));
+  const t1 = W.localToWorld(bb.getCenter(new THREE.Vector3())), d = camera.position.clone().sub(controls.target), az = Math.atan2(d.x, d.z), el = intro.ELEV*Math.PI/180;
+  return {t1, p1:t1.clone().add(new THREE.Vector3(Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el)).multiplyScalar(intro.CLOSE))};
+}
+function restScene(){ batch(()=>{ addModule('P', stairMatrix()); }); }                         // what is left once the opening is over
+function lockInput(on){
+  intro.locked = on; dockEl.inert = on; document.body.classList.toggle('intro-lock', on); controls.enabled = !on && !follow; if (on) { closeExp(); hideTip(); const v = document.getElementById('vol'); if (v) v.classList.remove('on'); }
+  if (on) { canvas.style.cursor = 'default'; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+}
+for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'keydown', 'wheel', 'contextmenu', 'touchstart'])
+  addEventListener(ev, e => {
+    if (!intro.locked) return;
+    if ((ev === 'keydown' && e.key === 'Escape') || (ev === 'pointerdown' && intro.mobile)) skipIntro();      // Esc, or on a phone any tap: jump to the end of the opening
+    e.stopImmediatePropagation(); if (ev === 'wheel' || ev === 'contextmenu') e.preventDefault();
+  }, {capture:true, passive:false});
+if (SKIP_INTRO) { titleMesh.visible = false; document.body.classList.add('no-intro'); }
+else W.rotation.z = intro.SPIN;                           // (the input lock is switched on at the end of the script)
+function startIntro(){
+  intro.started = true; if (SKIP_INTRO || intro.skipped) return;
+  intro.active = true; intro.t0 = performance.now()/1000; intro.spin = {from:intro.SPIN, t:intro.t0, dur:intro.HOLD};
+  if (!intro.mobile) { const v = closeView(); intro.cam = {p0:camera.position.clone(), t0:controls.target.clone(), p1:v.p1, t1:v.t1}; }
+}
+function endIntro(){                                     // the words leave
+  if (intro.tOut >= 0) return;
+  intro.tOut = performance.now()/1000; document.body.classList.add('intro-out');
+}
+const _ds = {p:new THREE.Vector3(), q:new THREE.Quaternion(), s:new THREE.Vector3(), p2:new THREE.Vector3(), q2:new THREE.Quaternion(), s2:new THREE.Vector3(), m:new THREE.Matrix4()};
+function beginDismantle(){
+  const zmax = Math.max(...modules.map(m => m.aabb.max.z)), keep = modules.filter(m => m.t === 'P').sort((a, b) => b.aabb.max.z - a.aabb.max.z)[0];
+  intro.dis = {keep, final:stairMatrix(), items:modules.map(m => ({m, base:m.M.clone(), drop:m.aabb.max.z + 0.2, delay:(zmax - m.aabb.max.z) / zmax * intro.SINK_STAGGER}))};
+  for (const w of walkers) w.g.visible = false;            // nobody left standing on air
+}
+function stepDismantle(el){                              // el: seconds since the sinking began
+  const d = intro.dis, ease3 = k => k*k*k, inOut = k => k < 0.5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
+  for (const it of d.items) {
+    if (it.m === d.keep) {                               // this one tumbles down to the middle of the floor and settles flat
+      const k = Math.min(1, Math.max(0, (el - intro.FALL0) / intro.FALL)), e = inOut(k);
+      it.base.decompose(_ds.p, _ds.q, _ds.s); d.final.decompose(_ds.p2, _ds.q2, _ds.s2);
+      it.m.mesh.matrix.compose(_ds.p.lerp(_ds.p2, e), _ds.q.slerp(_ds.q2, e), _ds.s);
+    } else {
+      const k = Math.min(1, Math.max(0, (el - it.delay) / intro.SINK));
+      it.m.mesh.matrix.copy(it.base).premultiply(_ds.m.makeTranslation(0, 0, -it.drop * ease3(k)));    // straight down into the floor
+    }
+  }
+}
+function swapToStair(){
+  batch(()=>{ clearAll(); addModule('P', stairMatrix()); });
+  for (const w of walkers) showW(w);                      // the one person who remains stands on it
+  intro.swapped = true; intro.dis = null;
+}
+function finishIntro(){
+  intro.active = false; W.rotation.z = 0; lockInput(false); hoverPlan = null;
+  titleMesh.visible = false; document.body.classList.add('intro-done');
+  if (intro.cam && !intro.mobile) { camera.position.copy(intro.cam.p1); controls.target.copy(intro.cam.t1); }
+}
+function skipIntro(){                                    // Esc: straight to the end (one stair, near camera, controls open)
+  if (!intro.locked || intro.skipped) return;
+  intro.skipped = true;
+  if (!intro.mobile) {                                  // (on a phone the structure stays and the camera is not moved)
+    if (!intro.cam) { const v = closeView(); intro.cam = {p0:camera.position.clone(), t0:controls.target.clone(), p1:v.p1, t1:v.t1}; }
+    if (!intro.swapped) swapToStair();
+  }
+  intro.tOut = intro.tOut < 0 ? performance.now()/1000 : intro.tOut; document.body.classList.add('intro-out');
+  finishIntro();
+}
+function tickIntro(){
+  const now = performance.now()/1000, el = now - intro.t0;
+  titleU.uTime.value = el;
+  const sp = intro.spin, k = Math.min(1, Math.max(0, (now - sp.t) / sp.dur));
+  W.rotation.z = sp.from * (1 - Math.sin(k * Math.PI/2));     // sine ease-out: starts at about 24 degrees a second, then slows to nothing
+  if (intro.tOut < 0 && el > intro.HOLD) endIntro();
+  if (intro.tOut >= 0) {
+    titleU.uTimeOut.value = now - intro.tOut;
+    if (now - intro.tOut > intro.OUT && titleMesh.visible) { titleMesh.visible = false; document.body.classList.add('intro-done'); }
+  }
+  if (intro.mobile) { if (el > intro.HOLD + intro.OUT) finishIntro(); return; }     // phone: the words and the turn, then it is yours; nothing is taken apart
+  if (el > intro.DIS0 && !intro.dis && !intro.swapped) beginDismantle();
+  if (intro.dis) { if (el > intro.SWAP) swapToStair(); else stepDismantle(el - intro.DIS0); }
+  if (el > intro.CAM0) {
+    const c = intro.cam, kk = Math.min(1, (el - intro.CAM0) / intro.CAMD), e = kk < 0.5 ? 4*kk*kk*kk : 1 - Math.pow(-2*kk + 2, 3) / 2;
+    camera.position.lerpVectors(c.p0, c.p1, e); controls.target.lerpVectors(c.t0, c.t1, e);
+  }
+  if (el > intro.END && intro.swapped) finishIntro();
+}
+let titleTimer = 0;
+const queueTitle = () => { clearTimeout(titleTimer); titleTimer = setTimeout(()=>document.fonts.load('200px Anton').then(drawTitle), 60); };
+
+// The porcelain surface (data/texture.json, made by tools/process_texture.py). Two kinds of image:
+//   albedo  : the picture is the Base Color as it is (colour white)
+//   grain   : a grey mottling that multiplies the module colour; the colour is divided by the image's average to keep its brightness
+// The same image also serves as a faint bump. Roughness .78, no metal.
+const toLinear = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
+const lift = hex => { const c = new THREE.Color(hex), m = toLinear(...TEXTURE.mean); return c.setRGB(c.r / m.r, c.g / m.g, c.b / m.b); };
+const grain = new THREE.TextureLoader().load(TEXTURE.map);
+grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.colorSpace = THREE.SRGBColorSpace; grain.anisotropy = 8;
+const SURFACE = {roughness:0.78, metalness:0, bumpScale:1.5};
+const mat = new THREE.MeshStandardMaterial({color:TEXTURE.albedo ? '#ffffff' : lift('#f3f1ec'), map:grain, bumpMap:grain, bumpScale:SURFACE.bumpScale, roughness:SURFACE.roughness, metalness:SURFACE.metalness});
+const matDel = new THREE.MeshStandardMaterial({color:lift('#e9b9ad'), map:grain, roughness:SURFACE.roughness});
+const matPlain = new THREE.MeshStandardMaterial({color:'#f3f1ec', roughness:0.82, metalness:0});     // small bodies: plain
 const ghostMat = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:0.9, transparent:true, opacity:0.42, depthWrite:false});
 const ghostBad = new THREE.MeshStandardMaterial({color:'#e07a6a', roughness:0.9, transparent:true, opacity:0.35, depthWrite:false});
 
@@ -115,6 +430,22 @@ for (const p of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]])
     const m = new THREE.Matrix3().set(...e);
     if (Math.abs(m.determinant()-1) < 1e-6) ROT.push(m);
   }
+const GRAIN_PER_CUBE = 1;           // the grain tile repeats once per cube edge
+// no UVs in the exported model: project each triangle along the axis its normal points to, in the module's own units (1 = a cube)
+function boxUV(g){
+  const P = g.attributes.position, uv = new Float32Array(P.count*2), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i=0;i<P.count;i+=3) {
+    a.fromBufferAttribute(P,i); b.fromBufferAttribute(P,i+1); c.fromBufferAttribute(P,i+2);
+    n.crossVectors(b.clone().sub(a), c.clone().sub(a));
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z), k = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2;
+    for (let j=0;j<3;j++) {
+      const v = [a,b,c][j];
+      const [u,w] = k === 0 ? [v.y, v.z] : k === 1 ? [v.x, v.z] : [v.x, v.y];
+      uv[(i+j)*2] = u*GRAIN_PER_CUBE; uv[(i+j)*2+1] = w*GRAIN_PER_CUBE;
+    }
+  }
+  return new THREE.BufferAttribute(uv, 2);
+}
 const T = {};
 for (const k of ORDER) {
   const d = DATA.types[k];
@@ -122,6 +453,7 @@ for (const k of ORDER) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
   g.setIndex(d.idx);
   g = g.toNonIndexed(); g.computeVertexNormals();
+  g.setAttribute('uv', boxUV(g));
   const boxes = d.cells.map(c => new THREE.Box3(V(c), V(c).addScalar(1)));
   if (d.cells.length === 2) {
     const a = V(d.cells[0]), b = V(d.cells[1]);
@@ -141,13 +473,15 @@ for (const k of ORDER) {
 // each sound below is a few of those partials plus a tiny noise click for the moment of contact.
 const SOUNDS = __SOUNDS__;
 const snd = (()=>{
-  let ctx = null, out = null, wet = null, muted = false, lastFoot = 0, lastPick = -1;
+  let ctx = null, out = null, wet = null, muted = false, volume = 0.7, lastFoot = 0, lastPick = -1;       // 0.7: where the slider starts for a new visitor
   const buf = {};
   try { muted = localStorage.getItem('stairs-muted') === '1'; } catch(_){}
+  try { const v = parseFloat(localStorage.getItem('stairs-volume')); if (isFinite(v)) volume = Math.min(1, Math.max(0, v)); } catch(_){}
+  const level = () => muted ? 0 : 0.9*volume*volume;          // squared, so the quiet end of the slider has fine steps; 1 is the old 0.9
   function init(){
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(_) { return; }
-    out = ctx.createGain(); out.gain.value = muted ? 0 : 0.9;
+    out = ctx.createGain(); out.gain.value = level();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     out.connect(comp); comp.connect(ctx.destination);
     const len = ctx.sampleRate*1.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);           // small, quiet gallery room
@@ -195,12 +529,28 @@ const snd = (()=>{
     a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t+0.16);
     o.connect(a); a.connect(out); o.start(t); o.stop(t+0.2);
   }
+  // a low, soft tap on a hard floor: a short, quickly falling thump (about 60-70 Hz at rest) with a quiet overtone and a tiny dry click; no ring, no room, no recording involved
+  function tok(g, pan = 0){
+    const t = ctx.currentTime + 0.003, o = ctx.createOscillator(), a = ctx.createGain(), p = ctx.createStereoPanner(), f = 58 + Math.random()*14;
+    o.type = 'triangle'; o.frequency.setValueAtTime(f*1.8, t); o.frequency.exponentialRampToValueAtTime(f*0.7, t + 0.06);
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.004); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
+    p.pan.value = Math.max(-1, Math.min(1, pan)); o.connect(a); a.connect(p); p.connect(out); o.start(t); o.stop(t + 0.11);
+    // a quieter, quicker overtone so the low thump still carries on small speakers
+    const o2 = ctx.createOscillator(), a2 = ctx.createGain(); o2.type = 'sine'; o2.frequency.setValueAtTime(f*4.2, t); o2.frequency.exponentialRampToValueAtTime(f*2.2, t + 0.05);
+    a2.gain.setValueAtTime(0, t); a2.gain.linearRampToValueAtTime(g*0.45, t + 0.003); a2.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o2.connect(a2); a2.connect(p); o2.start(t); o2.stop(t + 0.07);
+    const n = ctx.createBufferSource(), nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate*0.006), ctx.sampleRate), nd = nb.getChannelData(0);
+    for (let i=0;i<nd.length;i++) nd[i] = (Math.random()*2-1)*Math.pow(1 - i/nd.length, 3);
+    const bp = ctx.createBiquadFilter(), ng = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = 450 + Math.random()*200; bp.Q.value = 0.8; ng.gain.value = g*0.3;
+    n.buffer = nb; n.connect(bp); bp.connect(ng); ng.connect(p); n.start(t);
+  }
   const SIZE = {P:1, C4:1, S3:1.05, S4:0.95, C1:0.6, Q:0.55};
   const base = t => 1250 / Math.sqrt(SIZE[t] || 1) * (1 + (Math.random()-0.5)*0.08);
   return {
     init,
     get muted(){ return muted; },
-    setMuted(v){ muted = v; try { localStorage.setItem('stairs-muted', v ? '1' : '0'); } catch(_){} if (out) out.gain.value = v ? 0 : 0.9; },
+    setMuted(v){ muted = v; try { localStorage.setItem('stairs-muted', v ? '1' : '0'); } catch(_){} if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, 0.015); },
+    get volume(){ return volume; },
+    setVolume(v){ volume = Math.min(1, Math.max(0, v)); try { localStorage.setItem('stairs-volume', String(volume)); } catch(_){} if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, 0.015); },
     place(t, onFloor, linked){
       const rate = 1/Math.sqrt(SIZE[t]||1) * 0.92 * (1 + (Math.random()-0.5)*0.06);
       if (play(pickPlace(), 0.95, Math.min(1.35, rate))) {
@@ -215,10 +565,11 @@ const snd = (()=>{
     remove(t){ if (!play(pickPlace(), 0.5, 1.45, 0, 0, 0.4)) ring(base(t)*1.3, 0.22, 0.12, 0, 0.6); },
     tick(){ if (!play('5b', 0.28, 1.7, 0, 0, 0.3)) ring(3400 + Math.random()*400, 0.05, 0.05, 0, 0.5); },
     scatter(n){ if (buf['1']) { for (let i=0;i<n;i++) play(pickPlace(), 0.35 + Math.random()*0.3, 0.9 + Math.random()*0.5, Math.random()*1.4-0.7, i*0.075 + Math.random()*0.05); return; } for (let i=0;i<n;i++) ring(900 + Math.random()*1400, 0.12, 0.6, Math.random()*1.4-0.7, 0.9, i*0.07 + Math.random()*0.05); },
-    foot(gain, pan){
+    foot(gain, pan, floor){
       if (!ctx || muted || gain < 0.004) return;
       const now = ctx.currentTime; if (now - lastFoot < 0.035) return; lastFoot = now;
       const G = Math.min(0.9, gain*7*(0.85 + Math.random()*0.15));
+      if (floor) { tok(G*0.85, pan); return; }
       if (Math.random() < 0.45 && buf['5a']) { play('5a', G, 1, pan, 0, 0); return; }        // the footstep recording as-is
       // or just the first tick of a set-down recording, nudged slightly brighter, never lower
       if (play(String(1 + ((Math.random()*4)|0)), G*0.55, 1.08 + Math.random()*0.14, pan, 0, 0, 0.07 + Math.random()*0.04)) return;
@@ -235,6 +586,7 @@ const UID = Math.random().toString(36).slice(2, 8);     // who I am in a shared 
 let modules = [], nextId = 1, peopleOn = true, NET = null;
 const goneRemote = new Set();                            // pieces a friend removed: my undo must not bring them back
 try { peopleOn = localStorage.getItem('stairs-people') !== '0'; } catch(_){}
+if (MOBILE) peopleOn = true;                           // the people are the whole point on a phone
 const rotOf = M => new THREE.Matrix3().setFromMatrix4(M);
 function worldBoxes(t, M){ return T[t].boxes.map(b => b.clone().applyMatrix4(M)); }
 function overlaps(t, M, ignore){
@@ -253,7 +605,7 @@ function valid(t, M){ return minZ(t,M) > -0.02 && !overlaps(t, M); }
 
 function addModule(t, M, o = {}){
   const mesh = new THREE.Mesh(T[t].geo, mat);
-  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.castShadow = mesh.receiveShadow = true; mesh.renderOrder = 2;
   mesh.matrixAutoUpdate = false; mesh.matrix.copy(M);
   W.add(mesh);
   const R = rotOf(M);
@@ -331,7 +683,7 @@ function floorM(t, p, R){
 }
 
 let sel = 'P', delMode = false, lastPlace = null, hoverPlan = null, hoverKey = '', candIdx = 0, hoverMod = null;
-let holding = false, grabbed = null;
+let holding = false, grabbed = null, tapCand = null;       // tapCand: on a phone, the person under a touch; chosen only if the touch ends as a short tap
 const ghost = new THREE.Mesh(T.P.geo, ghostMat); ghost.matrixAutoUpdate = false; ghost.visible = false; ghost.renderOrder = 2; W.add(ghost);
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -448,7 +800,15 @@ const wGeo = (()=>{
   const head = new THREE.SphereGeometry(0.068, 14, 10); head.translate(0,0,0.45);
   return [body, head];
 })();
-const SPEED = 0.55, RES = 16, CLR = 8, TURN_H = 5;
+const SPEED = 0.55, RES = 16, CLR = 8, TURN_H = 5, FLOOR_MARGIN = 24;
+// A person you steer walks 1.5 x as fast as before (it was SPEED*1.35), runs 1.8 x faster again while Shift or Ctrl is held, and can jump (Space):
+// a hop along the surface normal, 0.7 s long; in the air it may also step up a ledge of up to 4 voxels, which walking cannot.
+const RUN_STRIDE = 0.36;           // distance between footsteps while running (0.17 walking): running is faster but its steps are not 1.8 x as frequent
+const STEER_SPEED = SPEED*1.35*1.5, RUN_MULT = 1.8, JUMP_H = 0.2, JUMP_T = 0.7, KS = [0,1,-1,2,-2], KS_AIR = [0,1,-1,2,-2,3,-3,4,-4];
+// From a top face (up = +z, the floor included) Space is a leap, not a hop: you leave the surface with the speed you had and gravity (GRAV) takes you
+// down wherever that is: the floor, a lower piece or the same top again. Walls stop you sideways, the edge of the floor area too. Sides and
+// undersides keep the plain hop above.
+const GRAV = 5, LEAP_VZ = Math.sqrt(2*JUMP_H*GRAV);   // people may roam the floor up to 1.5 cubes past the structure
 const DIRS = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 const DV = DIRS.map(d=>new THREE.Vector3(...d));
 const dirIndex = v => { let bi = 0, bd = -2; DV.forEach((d,i)=>{ const x = d.dot(v); if (x > bd) { bd = x; bi = i; } }); return bi; };
@@ -471,10 +831,12 @@ function buildGrid(){
       a[(x-cx*CH) + CH*((y-cy*CH) + CH*(z-cz*CH))] = 1;
     }
   }
-  G = {o:new THREE.Vector3(), chunks};
+  const bb = new THREE.Box3(); for (const m of modules) bb.union(m.aabb);
+  G = {o:new THREE.Vector3(), chunks, zone:{x0:Math.floor(bb.min.x*RES)-FLOOR_MARGIN, x1:Math.ceil(bb.max.x*RES)+FLOOR_MARGIN, y0:Math.floor(bb.min.y*RES)-FLOOR_MARGIN, y1:Math.ceil(bb.max.y*RES)+FLOOR_MARGIN}};
 }
+// The floor is solid ground, but only near the structure, so a wanderer reaches the edge of it and turns back instead of walking away for ever.
 function solidV(x,y,z){
-  if (z < 0) return false;
+  if (z < 0) { const f = G.zone; return x >= f.x0 && x < f.x1 && y >= f.y0 && y < f.y1; }
   const cx = Math.floor(x/CH), cy = Math.floor(y/CH), cz = Math.floor(z/CH), a = G.chunks.get(ckey(cx,cy,cz));
   return !!a && a[(x-cx*CH) + CH*((y-cy*CH) + CH*(z-cz*CH))] === 1;
 }
@@ -496,6 +858,11 @@ function pathPoint(m, u){
 function seedNode(){
   if (!G) return null;
   const linked = modules.filter(m=>m.ports.some(p=>p.link)), pool = linked.length ? linked : modules;
+  if (Math.random() < 0.3) for (let tries=0; tries<30; tries++) {          // some start on the floor beside the structure
+    const m = pool[(Math.random()*pool.length)|0], a = m.aabb, u = 4;
+    const x = Math.floor((a.min.x + Math.random()*(a.max.x-a.min.x))*RES) + ((Math.random()*48)|0) - 24, y = Math.floor((a.min.y + Math.random()*(a.max.y-a.min.y))*RES) + ((Math.random()*48)|0) - 24;
+    if (isNode(x, y, 0, u)) return {x, y, z:0, u};
+  }
   for (let tries=0; tries<80; tries++) {
     const m = pool[(Math.random()*pool.length)|0], p = m.path[(Math.random()*m.path.length)|0], u = dirIndex(m.up), d = DIRS[u];
     const bx = Math.floor(p.x*RES)-G.o.x, by = Math.floor(p.y*RES)-G.o.y, bz = Math.floor(p.z*RES)-G.o.z;
@@ -513,9 +880,9 @@ function nextNode(w, H = w.head, strict = false){
   const n = w.node, d = DIRS[n.u], same = [], turns = [];
   for (const L of LAT[n.u]) {
     const len = Math.hypot(L[0],L[1],L[2]), dot = (L[0]*H.x + L[1]*H.y + L[2]*H.z)/len;
-    for (const k of (len === 1 ? [0,1,-1,2,-2] : [0])) {
+    for (const k of (len === 1 ? (w.air ? KS_AIR : KS) : [0])) {
       const x = n.x+L[0]+d[0]*k, y = n.y+L[1]+d[1]*k, z = n.z+L[2]+d[2]*k;
-      if (k>0 && (!emptyV(n.x+d[0], n.y+d[1], n.z+d[2]) || (k>1 && !emptyV(n.x+d[0]*2, n.y+d[1]*2, n.z+d[2]*2)))) continue;
+      if (k>0) { let clear = true; for (let j=1;j<=k;j++) if (!emptyV(n.x+d[0]*j, n.y+d[1]*j, n.z+d[2]*j)) { clear = false; break; } if (!clear) continue; }   // head room for the climb
       if (len !== 1) {                         // diagonal only across open floor, never around a corner
         const ax = L.map((v,i)=>i===L.findIndex(q=>q!==0)?v:0), bx = L.map((v,i)=>ax[i]?0:v);
         if (!isNode(n.x+ax[0],n.y+ax[1],n.z+ax[2],n.u) || !isNode(n.x+bx[0],n.y+bx[1],n.z+bx[2],n.u)) continue;
@@ -559,15 +926,15 @@ const tints = {};
 const tint = c => tints[c] || (tints[c] = new THREE.MeshStandardMaterial({color:c, roughness:0.82, metalness:0}));
 function makeWalker(color){
   const g = new THREE.Group();
-  for (const geo of wGeo){ const s = new THREE.Mesh(geo, color ? tint(color) : mat); s.castShadow = true; g.add(s); }
+  for (const geo of wGeo){ const s = new THREE.Mesh(geo, color ? tint(color) : matPlain); s.castShadow = true; s.renderOrder = 2; g.add(s); }
   g.matrixAutoUpdate = false; g.visible = peopleOn; W.add(g);
-  const w = {g, node:null, from:new THREE.Vector3(), to:new THREE.Vector3(), f:1, seg:0.06, pause:0, head:new THREE.Vector3(),
+  const w = {g, jumpT:-1, air:false, jumpReq:false, fly:null, node:null, from:new THREE.Vector3(), to:new THREE.Vector3(), f:1, seg:0.06, pause:0, head:new THREE.Vector3(),
              up:new THREE.Vector3(0,0,1), fwd:new THREE.Vector3(0,1,0), pos:new THREE.Vector3(), t:Math.random()*10};
   walkers.push(w); return w;
 }
 function placeWalker(w){
   const n = seedNode(); if (!n) return false;
-  w.node = n; w.pos.copy(nodePos(n)); w.disp = w.pos.clone(); w.q = null; w.to.copy(w.pos); w.wps = null; w.upTarget = n.u; w.pause = 0;
+  w.node = n; w.pos.copy(nodePos(n)); w.disp = w.pos.clone(); w.q = null; w.to.copy(w.pos); w.wps = null; w.upTarget = n.u; w.pause = 0; w.fly = null; w.jumpT = -1;
   w.up.copy(DV[n.u]);
   const L = LAT[n.u][(Math.random()*8)|0]; w.head.set(...L).normalize(); w.fwd.copy(w.head);
   return true;
@@ -598,17 +965,68 @@ function advance(w, left){
   }
   return left;
 }
+function inZone(x, y){ const f = G.zone, ix = Math.floor(x*RES), iy = Math.floor(y*RES); return ix >= f.x0 && ix < f.x1 && iy >= f.y0 && iy < f.y1; }
+const _fp = new THREE.Vector3();
+const bodyBlocked = (x, y, z) => !inZone(x, y) || solidAt(_fp.set(x, y, z + 0.06)) || solidAt(_fp.set(x, y, z + 0.28));
+function startLeap(w, ctl){
+  const moving = !!(ctl && (ctl.f || ctl.s)), sp = STEER_SPEED*(ctl && ctl.run ? RUN_MULT : 1)*(moving ? 1 : 0.6);
+  const dir = w.head.clone();
+  if (moving) { _r.crossVectors(w.head, DV[4]); dir.multiplyScalar(ctl.f).addScaledVector(_r, ctl.s).normalize(); }
+  w.fly = {vx:dir.x*sp, vy:dir.y*sp, vz:LEAP_VZ, home:{x:w.node.x, y:w.node.y, z:w.node.z, u:4}, bonk:0};
+  w.pause = 0; w.wps = null; footstep(w);
+}
+function abortFly(w){                                    // nowhere to come down: back to where the leap began
+  const h = w.fly.home; w.fly = null; w.node = {x:h.x, y:h.y, z:h.z, u:4}; w.pos.copy(nodePos(w.node)); w.to.copy(w.pos); w.disp.copy(w.pos); w.prev = null;
+}
+function landFly(w, nz){                                 // the feet are in something solid: stand on top of it
+  const P = w.pos, ix = Math.floor(P.x*RES), iy = Math.floor(P.y*RES);
+  let iz = Math.floor((nz - 1e-4)*RES) + 1; for (let k=0; k<40 && solidV(ix, iy, iz); k++) iz++;
+  let spot = null;
+  for (let r=0; r<=2 && !spot; r++) for (let dx=-r; dx<=r && !spot; dx++) for (let dy=-r; dy<=r && !spot; dy++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) === r && isNode(ix+dx, iy+dy, iz, 4)) spot = {x:ix+dx, y:iy+dy, z:iz, u:4};
+  }
+  if (!spot) return false;
+  w.fly = null; w.node = spot; w.prev = null; w.pos.copy(nodePos(spot)); w.to.copy(w.pos); w.disp.copy(w.pos); w.wps = null; w.upTarget = 4;
+  footstep(w); return true;
+}
+function stepFly(w, dt, ctl){
+  const f = w.fly, P = w.pos, n = Math.ceil(dt/0.005), h = dt/n;
+  if (ctl && ctl.turn) w.head.applyAxisAngle(DV[4], ctl.turn*dt*2.4);
+  flatten(w.head, DV[4]);
+  let tx = 0, ty = 0; const steer = !!(ctl && (ctl.f || ctl.s));                  // air control: ease toward the held direction, else lose speed
+  if (steer) { _r.crossVectors(w.head, DV[4]); const d = w.head.clone().multiplyScalar(ctl.f).addScaledVector(_r, ctl.s).normalize(), sp = STEER_SPEED*(ctl.run ? RUN_MULT : 1); tx = d.x*sp; ty = d.y*sp; }
+  for (let i=0; i<n; i++) {
+    const k = 1 - Math.exp(-(steer ? 2.5 : 1.2)*h);
+    f.vx += (tx - f.vx)*k; f.vy += (ty - f.vy)*k;
+    const nx = P.x + f.vx*h, ny = P.y + f.vy*h;
+    if (!bodyBlocked(nx, P.y, P.z)) P.x = nx; else f.vx = 0;
+    if (!bodyBlocked(P.x, ny, P.z)) P.y = ny; else f.vy = 0;
+    f.vz -= GRAV*h; const nz = P.z + f.vz*h;
+    if (f.vz > 0) { if (solidAt(_fp.set(P.x, P.y, nz + 0.45))) f.vz = 0; else P.z = nz; }
+    else if (solidAt(_fp.set(P.x, P.y, nz - 1e-4))) { if (landFly(w, nz)) return; f.vz = 0; if (++f.bonk > 40) { abortFly(w); return; } }
+    else P.z = nz;
+    if (P.z < -1.5) { abortFly(w); return; }
+  }
+}
 function stepWalker(w, dt){
   if (!w.node || !G) return;
   w.t += dt;
   const before = w.pos.clone(), U = DV[w.node.u];
   let look = 0;
+  if (w.jumpReq) {                                                                                  // Space: take off
+    w.jumpReq = false;
+    if (!w.fly && w.jumpT < 0) { if (w.node.u === 4) startLeap(w, w.ctrl ? keyCtl() : null); else { w.jumpT = 0; footstep(w); } }
+  }
+  if (w.jumpT >= 0) { w.jumpT += dt; if (w.jumpT >= JUMP_T) { w.jumpT = -1; footstep(w); } }        // and land
+  w.air = w.jumpT >= 0 || !!w.fly;
+  const jumpH = w.jumpT >= 0 ? 4*JUMP_H*(w.jumpT/JUMP_T)*(1 - w.jumpT/JUMP_T) : 0;
   const ctl = w.ctrl ? keyCtl() : null;
-  if (ctl) {                                  // steered: mouse turns, keys move (strafe on A / D)
+  if (w.fly) stepFly(w, dt, ctl);
+  else if (ctl) {                            // steered: mouse turns, keys move (strafe on A / D)
     w.pause = 0;
     if (ctl.turn) w.head.applyAxisAngle(U, ctl.turn*dt*2.4);
     flatten(w.head, U);
-    let left = SPEED*1.35*dt, guard = 0;
+    let left = STEER_SPEED*(ctl.run ? RUN_MULT : 1)*dt, guard = 0;
     left = advance(w, left);
     while (left > 1e-6 && guard++ < 12 && (ctl.f || ctl.s)) {
       const Un = DV[w.node.u];
@@ -632,7 +1050,7 @@ function stepWalker(w, dt){
     }
   }
   w.walked = (w.walked || 0) + w.pos.distanceTo(before);
-  if (w.walked > 0.17) { w.walked = 0; footstep(w); }
+  if (w.walked > (ctl && ctl.run ? RUN_STRIDE : 0.17)) { w.walked = 0; if (!w.air) footstep(w); }
   // body orientation: ease toward (surface normal, heading); built from a quaternion so it can never collapse
   const UT = DV[w.upTarget ?? w.node.u];
   _f.copy(w.head); if (look) _f.applyAxisAngle(UT, look);
@@ -645,16 +1063,16 @@ function stepWalker(w, dt){
   w.up.set(0,0,1).applyQuaternion(w.q); w.fwd.set(0,1,0).applyQuaternion(w.q);
   if (!w.disp) w.disp = w.pos.clone();
   w.disp.lerp(w.pos, 1 - Math.exp(-dt*10));                     // irons stair steps into one smooth slope
-  if (w.disp.distanceTo(w.pos) > 0.6 || !isFinite(w.disp.x)) w.disp.copy(w.pos);
-  const bob = (!w.pause && w.pos.distanceTo(before) > 1e-5) ? Math.abs(Math.sin(w.t*9))*0.012 : 0;
-  w.g.matrix.compose(w.disp.clone().addScaledVector(w.up, bob + 0.015), w.q, new THREE.Vector3(1,1,1));
+  if (w.disp.distanceTo(w.pos) > 0.6 || !isFinite(w.disp.x) || w.fly) w.disp.copy(w.pos);
+  const bob = (!w.air && !w.pause && w.pos.distanceTo(before) > 1e-5) ? Math.abs(Math.sin(w.t*9))*0.012 : 0;
+  w.g.matrix.compose(w.disp.clone().addScaledVector(w.up, bob + 0.015 + jumpH), w.q, new THREE.Vector3(1,1,1));
 }
 function footstep(w){
   const p = W.localToWorld(w.pos.clone()), dist = camera.position.distanceTo(p), sp = p.clone().project(camera);
   if (sp.z > 1) return;
   const near = follow && follow.w === w;
   const g = near ? 0.075 : (follow ? 0.012 : 0.05) / (1 + dist*0.18);
-  snd.foot(g, near ? 0 : sp.x*0.8);
+  snd.foot(g, near ? 0 : sp.x*0.8, w.pos.z < 0.045);          // on the floor (not on a piece) the step is a plain tok, not porcelain
 }
 const showW = w => { w.g.visible = w.me ? !!w.node : peopleOn; };
 function balanceWalkers(){
@@ -693,7 +1111,16 @@ function frame(){
   const c = W.localToWorld(bb.getCenter(new THREE.Vector3())), r = Math.max(3, bb.getSize(new THREE.Vector3()).length()/2);
   controls.target.copy(c);
   const dir = camera.position.clone().sub(controls.target).normalize();
-  camera.position.copy(c).addScaledVector(dir, r / Math.sin(THREE.MathUtils.degToRad(camera.fov/2)) * 1.15);
+  if (camera.aspect >= 1) { camera.position.copy(c).addScaledVector(dir, r / Math.sin(THREE.MathUtils.degToRad(camera.fov/2)) * 1.15); return; }
+  // a tall (phone) screen: fit by the horizontal view angle, corner by corner (a half-diagonal radius would push the camera much too far back)
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), th = tv*camera.aspect;
+  const R = new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0), dir).normalize(), Uc = new THREE.Vector3().crossVectors(dir, R);
+  let need = 0;
+  for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+    const o = W.localToWorld(new THREE.Vector3(x, y, z)).sub(c);
+    need = Math.max(need, Math.max(Math.abs(o.dot(R))/th, Math.abs(o.dot(Uc))/tv) + o.dot(dir));
+  }
+  camera.position.copy(c).addScaledVector(dir, Math.max(8, need*1.12));
 }
 
 /* ---------- presets ---------- */
@@ -728,31 +1155,53 @@ function walkerNear(cx, cy, px=22){
   return best;
 }
 const held = new Set(), CTRL_KEYS = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
+const touchCtl = {f:0, s:0, run:false};              // the on-screen stick, added to the keys
 function keyCtl(){
   const h = k => held.has(k) ? 1 : 0;
-  return {f: (h('w')||h('arrowup')) - (h('s')||h('arrowdown')), s: h('d') - h('a'), turn: h('arrowleft') - h('arrowright')};
+  const cl = v => Math.max(-1, Math.min(1, v));
+  return {f: cl((h('w')||h('arrowup')) - (h('s')||h('arrowdown')) + touchCtl.f), s: cl(h('d') - h('a') + touchCtl.s), turn: h('arrowleft') - h('arrowright'), run: held.has('shift') || held.has('control') || touchCtl.run};
 }
 addEventListener('keyup', e=>held.delete(e.key.toLowerCase()));
 addEventListener('blur', ()=>held.clear());
-function startFollow(w){
+addEventListener('beforeunload', e => { if (follow && held.has('control')) { e.preventDefault(); e.returnValue = ''; } });   // Ctrl+W (run forward) would close the tab
+// In first person the one spotlight leaves most of what you see in shadow, so a soft warm light along the line of sight lights it (no shadows; directional so a near wall does not blow out).
+const headLamp = new THREE.DirectionalLight('#fff1de', 0.7); headLamp.visible = false; scene.add(headLamp, headLamp.target);
+const fpFov = () => camera.aspect < 1 ? 88 : 68;          // first person looks wider than the 28 degree view of the whole structure
+function startFollow(w, fp = follow ? follow.fp : MOBILE){
   if (!w) return;
-  if (follow && follow.w && follow.w !== w) follow.w.ctrl = false;
+  if (follow && follow.w && follow.w !== w) { follow.w.ctrl = false; if (follow.fp) showW(follow.w); }
   if (!follow) follow = {home:{p:camera.position.clone(), t:controls.target.clone()}};
-  follow.w = w; follow.pitch = 0.5; follow.dist = 2.6; follow.drag = null; follow.look = null;
+  follow.w = w; follow.pitch = 0.5; follow.dist = 2.6; follow.drag = null; follow.look = null; follow.fp = !!fp; follow.fpPitch = 0;
   controls.enabled = false; ghost.visible = false; hoverPlan = null; setHover(null);
-  camera.near = 0.02; camera.updateProjectionMatrix();
+  canvas.focus({preventScroll:true});
+  camera.fov = follow.fp ? fpFov() : 28; camera.near = 0.02; camera.updateProjectionMatrix();
+  headLamp.visible = follow.fp;
+  document.body.classList.toggle('fp', follow.fp);
   bFollow.setAttribute('aria-pressed','true');
 }
 function stopFollow(){
   if (!follow) return;
-  if (follow.w) follow.w.ctrl = false; held.clear();
+  if (follow.w) { follow.w.ctrl = false; if (follow.fp) showW(follow.w); } held.clear(); touchCtl.f = touchCtl.s = 0; touchCtl.run = false;
   camera.position.copy(follow.home.p); controls.target.copy(follow.home.t);
-  camera.up.set(0,1,0); camera.near = 0.1; camera.updateProjectionMatrix();
-  follow = null; controls.enabled = true; bFollow.setAttribute('aria-pressed','false');
+  camera.up.set(0,1,0); camera.fov = 28; camera.near = 0.1; camera.updateProjectionMatrix(); headLamp.visible = false;
+  follow = null; controls.enabled = true; bFollow.setAttribute('aria-pressed','false'); document.body.classList.remove('fp');
 }
 function updateFollow(dt){
-  const w = follow.w, U = w.up.clone().normalize(), WP = w.disp || w.pos;
+  const w = follow.w, U = w.up.clone().normalize();
   const F = w.fwd.clone().addScaledVector(U, -w.fwd.dot(U)).normalize();
+  if (follow.fp) {                                        // eyes at head height, looking where the person looks (drag up / down tilts it)
+    const eye = new THREE.Vector3().setFromMatrixPosition(w.g.matrix).addScaledVector(U, 0.4).addScaledVector(F, 0.03);
+    const p = follow.fpPitch, dir = F.clone().multiplyScalar(Math.cos(p)).addScaledVector(U, Math.sin(p));
+    const k = 1 - Math.exp(-dt*22), aim = W.localToWorld(eye.clone().add(dir));
+    camera.position.lerp(W.localToWorld(eye.clone()), k);
+    camera.up.lerp(WtoWorldDir(U), k).normalize();
+    if (!follow.look) follow.look = aim.clone();
+    follow.look.lerp(aim, k); camera.lookAt(follow.look);
+    w.g.visible = false;                                  // you do not see your own body
+    headLamp.position.copy(camera.position); headLamp.target.position.copy(aim);
+    return;
+  }
+  const WP = w.disp || w.pos;
   const eye = WP.clone().addScaledVector(U, 0.5 + follow.dist*follow.pitch).addScaledVector(F, -follow.dist);
   const look = WP.clone().addScaledVector(U, 0.38).addScaledVector(F, 0.5);
   const k = 1 - Math.exp(-dt*(w.ctrl ? 9 : 5));
@@ -796,7 +1245,7 @@ function thumbs(){
 }
 const TH = thumbs();
 ORDER.forEach((k,i)=>{
-  const b = document.createElement('button'); b.dataset.t = k; b.setAttribute('aria-label', '모듈 '+(i+1)); b.title = '모듈 '+(i+1)+' ('+(i+1)+')';
+  const b = document.createElement('button'); b.dataset.t = k; b.setAttribute('aria-label', '모듈 '+(i+1)); b.dataset.tip = '모듈 '+(i+1);
   const im = document.createElement('img'); im.src = TH[k]; im.alt = ''; b.appendChild(im);
   b.onclick = ()=>selectType(sel===k ? null : k); modsEl.appendChild(b);
 });
@@ -813,9 +1262,189 @@ document.getElementById('bUndo').onclick = ()=>{ if (undo.length) { snd.tick(); 
 document.getElementById('bClear').onclick = ()=>{ if (modules.length){ snapshot(); snd.scatter(Math.min(8, modules.length)); clearAll(); lastPlace=null; } };
 document.getElementById('bPreset').onclick = loadPreset;
 const bSound = document.getElementById('bSound');
-function paintSound(){ const m = snd.muted; bSound.setAttribute('aria-pressed', String(!m)); bSound.querySelector('.w1').style.display = m ? 'none' : ''; bSound.querySelector('.x1').style.display = m ? '' : 'none'; }
-bSound.onclick = ()=>{ snd.init(); snd.setMuted(!snd.muted); paintSound(); if (!snd.muted) snd.place('C1', false, false); };
-paintSound();
+function paintSound(){
+  const off = snd.muted || snd.volume === 0;
+  bSound.setAttribute('aria-pressed', String(!off));
+  bSound.querySelector('.w1').style.display = off ? 'none' : '';
+  bSound.querySelector('.w2').style.display = off || snd.volume < 0.5 ? 'none' : '';          // one arc when quiet, two when loud
+  bSound.querySelector('.x1').style.display = off ? '' : 'none';
+}
+bSound.onclick = ()=>{
+  snd.init();
+  if (snd.muted || snd.volume === 0) { if (snd.volume === 0) snd.setVolume(0.5); snd.setMuted(false); } else snd.setMuted(true);
+  paintSound(); paintVol(); if (!snd.muted) snd.place('C1', false, false);
+};
+/* ---------- the artist's statement ---------- */
+// The words are the artist's own summary from the planning notes; replace them with the final wording here (one string per paragraph).
+const ABOUT = [
+  '작품의 공간은 아파트, 주목한 요소는 계단이다.',
+  '계단은 본래 연결의 기능을 지닌 공간이다. 그러나 아파트에서 사람들은 고층 사이를 엘리베이터로만 오가고, 운동 같은 특별한 목적이 아니면 계단을 쓰지 않는다. 그 결과 아파트의 계단은 연결의 공간이 아니라 모순적으로 단절된 공간이 되었다.',
+  '이 작품은 그 모순을 발견하고, 기존의 계단 형상을 해체하고 왜곡(Distortion)함으로써 연결의 기능성을 부여했다. 그렇게 만들어진 것이 곧 무한한 연결의 공간이다.'
+];
+const bAbout = document.getElementById('bAbout'), aboutEl = document.getElementById('about'), aboutClose = document.getElementById('aboutClose'), canvasEl = document.getElementById('c');
+// And a few lines about this website itself (what it lets a visitor do). Written to match the artist's statement; edit freely.
+const SITE = [
+  '이 웹은 왜곡되고 해체된 계단의 조각, 곧 도자로 빚은 모듈을 화면 속으로 옮겨, 작가가 형태를 만들어 가던 과정을 관객이 직접 겪어 보도록 만든 또 하나의 작업이다.',
+  '흩어진 모듈을 하나씩 집어 서로 맞닿는 면에 이어 붙인다. 모듈은 작가의 조합 스터디에서 발견한 규칙, 곧 끝 큐브의 면끼리만 맞닿는다는 규칙을 따른다. 그래서 관객이 놓는 모든 배치는 곧 잇는 행위가 된다. 이어진 모듈이 늘수록 걷는 사람도 늘어난다. 사람들은 계단을 오르내리고 모서리를 돌아 옆면과 아랫면까지, 구조물의 바깥면을 따라 걷는다. 길이 끊긴 곳에서는 멈춰 돌아서고, 길이 고리로 닫히면 돌아설 곳이 없어 끝없이 돈다.',
+  '작품이 계단의 형상을 해체하고 왜곡함으로써 연결의 기능성을 부여했듯, 이곳에서는 관객의 손이 그 연결을 만든다. 위와 아래의 구분이 사라진 구조물 위를 사람들이 걷는다. 사람의 시점으로 들어가 직접 걸어 보고, 친구와 같은 방에서 함께 쌓고, 완성한 장면은 사진으로 가져갈 수 있다.'
+];
+const para = t => { const p = document.createElement('p'); p.className = 't'; p.textContent = t; return p; };
+const siteKicker = document.createElement('p'); siteKicker.className = 'kicker site'; siteKicker.textContent = 'About this website';
+// Where to find the artist. An entry with an empty url is simply not shown, so fill the url in to switch it on.
+const LINKS = [
+  {label:'Instagram', url:'https://www.instagram.com/jjh020510/'},
+  {label:'Behance', url:'https://www.behance.net/9c9a2df1'},
+  {label:'Portfolio', url:'https://jaehyunjeong.com'}
+];
+const linkRow = document.createElement('div'); linkRow.className = 'links';
+for (const l of LINKS) if (l.url) {
+  const a = document.createElement('a'); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = l.label;
+  a.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>');
+  linkRow.appendChild(a);
+}
+document.getElementById('aboutBody').replaceChildren(...ABOUT.map(para), document.createElement('hr'), siteKicker, ...SITE.map(para), ...(linkRow.children.length ? [linkRow] : []));
+let aboutOpen = false;
+function openAbout(){
+  if (aboutOpen || intro.locked) return;
+  aboutOpen = true; hideTip(); closeExp(); volEl.classList.remove('on');
+  dockEl.inert = true; canvasEl.inert = true;                                  // nothing behind the window can be reached
+  aboutEl.setAttribute('aria-hidden', 'false'); aboutEl.classList.add('on'); aboutClose.focus({preventScroll:true});
+}
+function closeAbout(){
+  if (!aboutOpen) return;
+  aboutOpen = false; aboutEl.classList.remove('on'); aboutEl.setAttribute('aria-hidden', 'true');
+  dockEl.inert = intro.locked; canvasEl.inert = false; bAbout.focus({preventScroll:true}); canvas.focus({preventScroll:true});
+}
+bAbout.onclick = openAbout;
+aboutClose.onclick = closeAbout;
+aboutEl.addEventListener('pointerdown', e => { if (e.target === aboutEl) closeAbout(); });
+addEventListener('keydown', e => {
+  if (!aboutOpen) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeAbout(); }
+  else if (e.key === 'Tab') {                                                 // cycle through what is inside the window (close, then the links)
+    e.preventDefault();
+    const items = [...aboutEl.querySelectorAll('button, a[href]')], at = items.indexOf(document.activeElement);
+    items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length].focus();
+  }
+  e.stopImmediatePropagation();                                               // keys do nothing to the scene meanwhile
+}, true);
+
+/* ---------- saving a photo ---------- */
+// The picture is the current view, rendered again at up to 3 x the screen size (but at most 4096 px on the long side), without the ghost, the
+// hover tint, the title or the page's own interface. With a see-through background the floor, the lit pool, the fog and the edge darkening are
+// left out and only the cast shadow stays (a shadow-only floor), so the structure and the people can be laid over anything.
+const bExport = document.getElementById('bExport'), expEl = document.getElementById('exp');
+const shadowOnly = new THREE.Mesh(floor.geometry, new THREE.ShadowMaterial({color:'#000000', opacity:0.5}));
+shadowOnly.receiveShadow = true; shadowOnly.visible = false; W.add(shadowOnly);
+let capturing = false;
+const PHOTO_NAME = 'Distortion', COPYRIGHT = '© 2026 JaeHyun Jeong. All rights reserved.';     // bottom left / bottom right of every saved photo (empty string = none)
+async function savePhoto(transparent){
+  if (capturing || intro.locked) return;
+  capturing = true;
+  const w = innerWidth, h = innerHeight, pr = renderer.getPixelRatio(), fog = scene.fog, hidden = [];
+  const hide = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
+  try {
+    setHover(null); hide(ghost); hide(titleMesh);
+    if (transparent) { hide(floor); hide(vigMesh); shadowOnly.visible = true; scene.fog = null; renderer.setClearColor(0x000000, 0); }
+    renderer.setPixelRatio(Math.max(1, Math.min(MOBILE ? 2 : 3, 4096 / Math.max(w, h)))); renderer.setSize(w, h, false);
+    renderer.render(scene, camera);
+    // copy the picture onto a 2D canvas and write the line in its bottom right corner (soft shadow so it reads on dark and on light)
+    const out = document.createElement('canvas'); out.width = canvas.width; out.height = canvas.height;
+    const g = out.getContext('2d'); g.drawImage(canvas, 0, 0);
+    if (PHOTO_NAME || COPYRIGHT) {
+      await document.fonts.load('20px Anton');
+      // the work's name at the left, the copyright at the right, both on one baseline. The name is the size of the poster's small lines (1.26 % of the width) at
+      // the left margin of the first of them (3.46 %); the copyright is smaller (0.95 %) at the right margin of the last (3.04 %).
+      const W2 = out.width, base = out.height - Math.round(W2 * 0.0304);
+      g.textBaseline = 'alphabetic'; g.letterSpacing = '0px';
+      const put = (text, size, x, align, alpha) => {
+        g.font = size + 'px Anton'; g.textAlign = align; g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = size * 0.3; g.shadowOffsetY = size * 0.05; g.fillStyle = 'rgba(255,255,255,' + alpha + ')';
+        g.fillText(text, x, base);
+      };
+      const phone = MOBILE ? Math.round(13.33 * W2 / w) : 0;       // 10 pt on the screen, whatever the picture's scale
+      if (PHOTO_NAME) put(PHOTO_NAME, phone || Math.max(10, Math.round(W2 * 0.0126)), Math.round(W2 * 0.0346), 'left', 0.94);
+      if (COPYRIGHT) put(COPYRIGHT, phone || Math.max(9, Math.round(W2 * 0.0095)), W2 - Math.round(W2 * 0.0304), 'right', 0.8);
+    }
+    const blob = await new Promise(res => out.toBlob(res, 'image/png'));
+    if (blob) {
+      const d = new Date(), pad = n => String(n).padStart(2, '0');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'stairs-' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + (transparent ? '-transparent' : '') + '.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+  } finally {
+    for (const o of hidden) o.visible = true;
+    shadowOnly.visible = false; scene.fog = fog; renderer.setClearColor('#1f1f1f', 1);
+    renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
+    capturing = false; bExport.classList.remove('flash'); void bExport.offsetWidth; bExport.classList.add('flash');
+  }
+}
+function placeExp(){
+  const r = bExport.getBoundingClientRect(), d = dockEl.getBoundingClientRect(), w = expEl.offsetWidth;
+  expEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width/2 - w/2)) + 'px';
+  expEl.style.top = (d.top - expEl.offsetHeight - 10) + 'px';
+}
+function openExp(){ hideTip(); placeExp(); expEl.classList.add('on'); bExport.setAttribute('aria-expanded', 'true'); }
+function closeExp(){ expEl.classList.remove('on'); bExport.setAttribute('aria-expanded', 'false'); }
+bExport.onclick = () => { if (expEl.classList.contains('on')) closeExp(); else openExp(); };
+expEl.addEventListener('click', e => { const b = e.target.closest('button[data-bg]'); if (!b) return; closeExp(); savePhoto(b.dataset.bg === '0'); });
+addEventListener('pointerdown', e => { if (expEl.classList.contains('on') && !expEl.contains(e.target) && !bExport.contains(e.target)) closeExp(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && expEl.classList.contains('on')) { closeExp(); e.stopImmediatePropagation(); bExport.focus(); } }, true);
+addEventListener('resize', closeExp);
+
+/* ---------- phone: stick, jump, next person, and getting into first person ---------- */
+const joyEl = document.getElementById('joy'), joyKnob = joyEl.firstElementChild, jumpBtn = document.getElementById('jumpBtn'), bNext = document.getElementById('bNext');
+let joyId = null;
+function joyMove(e){
+  const R = 46, r = joyEl.getBoundingClientRect(), m0 = { x:e.clientX - (r.left + r.width/2), y:e.clientY - (r.top + r.height/2) }, m = Math.hypot(m0.x, m0.y), k = m > R ? R/m : 1, dx = m0.x*k, dy = m0.y*k;
+  joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  touchCtl.f = -dy/R > 0.3 ? 1 : -dy/R < -0.3 ? -1 : 0; touchCtl.s = dx/R > 0.3 ? 1 : dx/R < -0.3 ? -1 : 0; touchCtl.run = m/R > 0.93;     // push to the rim to run
+  if (follow) follow.w.ctrl = true;
+}
+function joyEnd(){ joyId = null; joyKnob.style.transform = ''; touchCtl.f = touchCtl.s = 0; touchCtl.run = false; }
+joyEl.addEventListener('pointerdown', e => { e.preventDefault(); joyId = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch(_){} snd.init(); joyMove(e); });
+joyEl.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) joyEl.addEventListener(ev, e => { if (e.pointerId === joyId) joyEnd(); });
+jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); snd.init(); if (follow) follow.w.jumpReq = true; });
+document.getElementById('bOverview').onclick = () => { if (follow) stopFollow(); };              // out of the person's eyes, back to looking at the whole structure
+bNext.onclick = () => {
+  const pool = walkers.filter(w => w !== (follow && follow.w) && w.node && !w.me);
+  if (pool.length) startFollow(pool[(Math.random()*pool.length)|0], true);
+};
+
+/* ---------- volume: hover (or focus) the sound button and a slider pill opens above the bar */
+const volEl = document.getElementById('vol'), volRange = document.getElementById('volRange'), volNum = document.getElementById('volNum');
+let volTimer = 0, volPreview = 0;
+function paintVol(){
+  const v = Math.round(snd.volume*100);
+  volRange.value = v; volRange.style.setProperty('--v', v + '%'); volNum.textContent = v; volEl.classList.toggle('off', snd.muted);
+}
+function placeVol(){
+  const r = bSound.getBoundingClientRect(), d = dockEl.getBoundingClientRect(), w = volEl.offsetWidth;
+  volEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width/2 - w/2)) + 'px';
+  volEl.style.top = (d.top - volEl.offsetHeight - 10) + 'px';
+}
+function showVol(){ if (dockEl.inert) return; clearTimeout(volTimer); hideTip(); paintVol(); placeVol(); volEl.classList.add('on'); }
+function hideVol(ms = 260){ clearTimeout(volTimer); volTimer = setTimeout(() => volEl.classList.remove('on'), ms); }
+function setVol(v){                                                         // v: 0..100
+  snd.init(); v = Math.max(0, Math.min(100, Math.round(v)));
+  if (v > 0 && snd.muted) snd.setMuted(false);
+  snd.setVolume(v/100); paintSound(); paintVol();
+  clearTimeout(volPreview); volPreview = setTimeout(() => { if (!snd.muted && snd.volume > 0) snd.place('C1', false, false); }, 240);   // a click at the new level, once you stop
+}
+bSound.addEventListener('pointerleave', () => hideVol());
+volEl.addEventListener('pointerenter', () => clearTimeout(volTimer));
+volEl.addEventListener('pointerleave', () => hideVol());
+bSound.addEventListener('blur', () => hideVol(400));
+volRange.addEventListener('focus', () => clearTimeout(volTimer));
+volRange.addEventListener('blur', () => hideVol(200));
+volRange.addEventListener('input', () => setVol(+volRange.value));
+for (const el of [bSound, volEl]) el.addEventListener('wheel', e => { e.preventDefault(); showVol(); setVol(Math.round(snd.volume*100) + (e.deltaY < 0 ? 4 : -4)); }, {passive:false});
+bSound.addEventListener('keydown', e => {                                    // Up / Down on the focused button: 5 % steps
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); showVol(); setVol(Math.round(snd.volume*100) + (e.key === 'ArrowUp' ? 5 : -5)); }
+});
+paintSound(); paintVol();
 const bPeople = document.getElementById('bPeople');
 function applyPeople(){
   for (const w of walkers) showW(w);
@@ -835,12 +1464,26 @@ function startHold(e, hit){
 }
 canvas.addEventListener('pointerdown', e=>{
   down = {x:e.clientX, y:e.clientY, b:e.button, t:performance.now(), type:e.pointerType}; canvas.focus({preventScroll:true});
+  const touchTap = MOBILE && e.pointerType === 'touch';
+  if (touchTap) tapCand = null;
   if (follow) {
-    const w = e.button === 0 && walkerNear(e.clientX, e.clientY);
+    if (touchTap) {                                     // first person on a phone: a drag looks around; a short tap on someone else moves into them
+      const w = e.isPrimary && walkerNear(e.clientX, e.clientY, 40);
+      tapCand = w && w !== follow.w ? {w, x:e.clientX, y:e.clientY, t:performance.now()} : null;
+      follow.drag = {x:e.clientX, y:e.clientY}; try { canvas.setPointerCapture(e.pointerId); } catch(_){}
+      return;
+    }
+    const w = e.button === 0 && walkerNear(e.clientX, e.clientY, 22);
     if (w && w !== follow.w) startFollow(w); else { follow.drag = {x:e.clientX, y:e.clientY}; try { canvas.setPointerCapture(e.pointerId); } catch(_){} }
     return;
   }
+  if (touchTap) {                                       // the overview on a phone: the view moves with the touch; a short tap on a person goes into them
+    const w = e.isPrimary && walkerNear(e.clientX, e.clientY, 40);
+    tapCand = w ? {w, x:e.clientX, y:e.clientY, t:performance.now()} : null;
+    return;                                             // nothing is built, picked up or removed on a phone
+  }
   if (e.button === 0 && !holding && !delMode) { const w = walkerNear(e.clientX, e.clientY, 14); if (w) { down = null; startFollow(w); return; } }
+  if (MOBILE) return;
   if (e.button !== 0 || delMode || holding) return;
   const hit = pick(e);
   if (sel) { startHold(e, hit); return; }
@@ -861,7 +1504,8 @@ canvas.addEventListener('pointermove', e=>{
       const dx = e.clientX - follow.drag.x, dy = e.clientY - follow.drag.y; follow.drag.x = e.clientX; follow.drag.y = e.clientY;
       const w = follow.w; w.ctrl = true;
       w.head.applyAxisAngle(DV[w.node.u], -dx*0.006);
-      follow.pitch = THREE.MathUtils.clamp(follow.pitch + dy*0.004, -0.15, 1.4);
+      if (follow.fp) follow.fpPitch = THREE.MathUtils.clamp(follow.fpPitch - dy*0.005, -1.25, 1.25);
+      else follow.pitch = THREE.MathUtils.clamp(follow.pitch + dy*0.004, -0.15, 1.4);
       canvas.style.cursor = 'grabbing'; return;
     }
     canvas.style.cursor = walkerNear(e.clientX, e.clientY) ? 'pointer' : 'grab';
@@ -895,8 +1539,12 @@ function endHold(e){
   if (pl) place(pl);
   if (e.pointerType !== 'mouse') ghost.visible = false;
 }
-canvas.addEventListener('pointercancel', e=>{ if (holding) endHold(e); });
+canvas.addEventListener('pointercancel', e=>{ tapCand = null; if (holding) endHold(e); });
 canvas.addEventListener('pointerup', e=>{
+  if (tapCand) {                                        // a phone tap on a person: short and nearly still
+    const c = tapCand; tapCand = null;
+    if (Math.hypot(e.clientX - c.x, e.clientY - c.y) < 10 && performance.now() - c.t < 500) { down = null; if (follow) follow.drag = null; startFollow(c.w); return; }
+  }
   if (follow) { follow.drag = null; down = null; return; }
   if (holding && e.button === 0) { endHold(e); return; }
   if (holding) return;
@@ -906,8 +1554,11 @@ canvas.addEventListener('pointerup', e=>{
   if (b === 2 || delMode) { if (hit && hit.m) { snapshot(); snd.remove(hit.m.t); removeModule(hit.m); setHover(null); } return; }
 });
 addEventListener('keydown', e=>{
-  if (follow && (peopleOn || follow.w.me) && CTRL_KEYS.has(e.key.toLowerCase()) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    e.preventDefault(); held.add(e.key.toLowerCase()); follow.w.ctrl = true; return;
+  if (follow && (peopleOn || follow.w.me) && !e.metaKey && !e.altKey) {
+    const key = e.key.toLowerCase();
+    if (key === 'shift' || key === 'control') { held.add(key); return; }                               // run
+    if (key === ' ') { e.preventDefault(); if (!e.repeat) follow.w.jumpReq = true; return; }           // jump
+    if (CTRL_KEYS.has(key)) { e.preventDefault(); held.add(key); follow.w.ctrl = true; return; }       // Ctrl may be held while steering: that is running
   }
   if (e.target.tagName==='BUTTON' && (e.key===' '||e.key==='Enter')) return;
   const k = e.key.toLowerCase();
@@ -958,7 +1609,7 @@ function paintTogether(){
 function pulse(cls){ bTogether.classList.remove('flash', 'err'); void bTogether.offsetWidth; bTogether.classList.add(cls); }
 function copyLink(){
   const url = location.href;
-  const done = ()=>{ pulse('flash'); bTogether.title = '링크를 복사했어요. 친구에게 보내세요'; };
+  const done = ()=>{ pulse('flash'); setTip(bTogether, '링크를 복사했어요. 친구에게 보내세요'); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, ()=>fallbackCopy(url, done));
   else fallbackCopy(url, done);
 }
@@ -1067,8 +1718,8 @@ async function joinTogether(id, creator){
   st.tp.start();
   st.me = makeWalker(PALETTE[st.c]); st.me.me = true; st.me.g.visible = false;
   balanceWalkers(); paintTogether();
-  // alone after a while (the friend has not arrived): show the usual opening scene so there is something to build on
-  setTimeout(()=>{ if (NET === st && !st.peers.size && !modules.length) { startScene(); st.t0 = Date.now(); } }, 4000);
+  // alone after a while (the friend has not arrived): the single stair, so there is something to build on
+  setTimeout(()=>{ if (NET === st && !st.peers.size && !modules.length) { restScene(); frame(); st.t0 = Date.now(); } }, 4000);
 }
 bTogether.onclick = ()=>{
   snd.init();
@@ -1077,28 +1728,67 @@ bTogether.onclick = ()=>{
   history.replaceState(null, '', location.pathname + location.search + '#r=' + id);
   joinTogether(id, true); copyLink();
 };
-bLeave.onclick = ()=>{ if (NET) NET.leave(); history.replaceState(null, '', location.pathname + location.search); bTogether.title = '친구와 함께 (링크 복사)'; };
+bLeave.onclick = ()=>{ if (NET) NET.leave(); history.replaceState(null, '', location.pathname + location.search); setTip(bTogether, '친구와 함께 (링크 복사)'); };
 
 /* ---------- start ---------- */
-const R0 = new THREE.Matrix3();
-const start = [['P',[0,0],R0],['C1',[-3.2,1.6],YAW],['Q',[2.8,2.4],R0],['S3',[3.4,-2.2],YAW.clone().multiply(YAW)],['C4',[-3.4,-2.6],YAW],['S4',[0.6,3.6],YAW.clone().multiply(YAW).multiply(YAW)],['C1',[-0.8,-4],R0]];
-function startScene(){ batch(()=>{ for (const [t,p,R] of start) { const M = floorM(t, new THREE.Vector3(p[0],p[1],0), R); if (valid(t,M)) addModule(t, M); } }); }
+const START = [   // the opening structure (32 pieces), as placed by the artist: [type, 4x4 matrix, column-major]
+  ['S4',[1,0,0,0,0,-1,0,0,0,0,-1,0,-0.5118,-0.4942,2.53,1]],
+  ['S4',[-0.7071,0.7071,0,0,-0.7071,-0.7071,0,0,0,0,1,0,-0.0007,-0.7064,0.526,1]],
+  ['S3',[0,-1,0,0,-1,0,0,0,0,0,-1,0,-0.5118,0.5037,2.53,1]],
+  ['S3',[-0.7071,-0.7071,0,0,0.7071,-0.7071,0,0,0,0,1,0,0.7049,-0.0007,0.526,1]],
+  ['Q',[-1,0,0,0,0,-1,0,0,0,0,1,0,-0.5115,-0.4941,0.027,1]],
+  ['Q',[1,0,0,0,0,1,0,0,0,0,1,0,0.486,0.508,0.027,1]],
+  ['Q',[0.7071,-0.7071,0,0,0.7071,0.7071,0,0,0,0,1,0,0.7075,0.0025,2.009,1]],
+  ['Q',[-0.7071,0.7071,0,0,-0.7071,-0.7071,0,0,0,0,1,0,-0.7064,-0.0007,2.009,1]],
+  ['P',[-1,0,0,0,0,1,0,0,0,0,-1,0,0.4883,0.5078,2.5308,1]],
+  ['P',[0.7071,-0.7071,0,0,0.7071,0.7071,0,0,0,0,1,0,0.0007,0.7093,0.5252,1]],
+  ['C4',[0,-1,0,0,1,0,0,0,0,0,1,0,0.4861,0.5078,0.5316,1]],
+  ['C4',[-0.7071,-0.7071,0,0,-0.7071,0.7071,0,0,0,0,-1,0,0.0022,0.7078,2.5244,1]],
+  ['C1',[0,-1,0,0,1,0,0,0,0,0,1,0,0.4864,-0.4941,0.0274,1]],
+  ['C1',[0,1,0,0,-1,0,0,0,0,0,1,0,-0.512,0.508,0.0274,1]],
+  ['C1',[0.7071,0.7071,0,0,-0.7071,0.7071,0,0,0,0,1,0,0.0018,0.7082,2.0094,1]],
+  ['C1',[-0.7071,-0.7071,0,0,0.7071,-0.7071,0,0,0,0,1,0,-0.0007,-0.7064,2.0094,1]],
+  ['S4',[-1,0,0,0,0,0,-1,0,0,-1,0,0,0.4883,3.3826,5.4062,1]],
+  ['S3',[0,1,0,0,0,0,-1,0,-1,0,0,0,3.3615,-0.4942,5.4074,1]],
+  ['P',[1,0,0,0,0,0,-1,0,0,1,0,0,-0.5135,-3.3696,5.4047,1]],
+  ['C4',[0,1,0,0,0,0,-1,0,-1,0,0,0,-1.3867,-0.4983,5.4053,1]],
+  ['C1',[0.7071,0.7071,0,0,0,0,1,0,0.7071,-0.7071,0,0,0.0004,0.7096,2.5244,1]],
+  ['Q',[0.7071,-0.7071,0,0,0,0,1,0,-0.7071,-0.7071,0,0,0.7049,-0.0007,2.5244,1]],
+  ['Q',[-0.7071,0.7071,0,0,0,0,1,0,0.7071,0.7071,0,0,-0.7053,0.0005,2.5244,1]],
+  ['C1',[-0.7071,-0.7071,0,0,0,0,1,0,-0.7071,0.7071,0,0,-0.0007,-0.7099,2.5244,1]],
+  ['Q',[0,-1,0,0,0,0,1,0,-1,0,0,0,0.4861,-1.3696,5.4047,1]],
+  ['C1',[1,0,0,0,0,0,1,0,0,-1,0,0,1.3631,0.5058,5.4074,1]],
+  ['Q',[0,1,0,0,0,0,1,0,1,0,0,0,-0.5121,1.3818,5.4062,1]],
+  ['C1',[-1,0,0,0,0,0,1,0,0,1,0,0,-1.3892,-0.4936,5.4088,1]],
+  ['Q',[0.7071,0.7071,0,0,0,0,1,0,0.7071,-0.7071,0,0,2.0334,2.7421,0.0048,1]],
+  ['C1',[-0.7071,0.7071,0,0,0,0,1,0,0.7071,0.7071,0,0,-2.7396,2.0325,0.0239,1]],
+  ['Q',[-0.7071,-0.7071,0,0,0,0,1,0,-0.7071,0.7071,0,0,-2.0334,-2.7421,0,1]],
+  ['C1',[0.7071,-0.7071,0,0,0,0,1,0,-0.7071,-0.7071,0,0,2.7396,-2.0325,0.0192,1]]];
+function startScene(){ batch(()=>{ for (const [t, e] of START) addModule(t, new THREE.Matrix4().fromArray(e)); }); }      // the opening structure, only for the intro
 const roomInLink = /[#&]r=([a-z0-9]{4,24})/.exec(location.hash);
-if (roomInLink) joinTogether(roomInLink[1], false); else startScene();       // opened from a friend's link: wait for their structure
-selectType('P');
+if (roomInLink) joinTogether(roomInLink[1], false);                          // opened from a friend's link: wait for their structure
+else if (SKIP_INTRO) { restScene(); const v = closeView(); camera.position.copy(v.p1); controls.target.copy(v.t1); }   // reduced motion: start where the opening would end
+else startScene();                                                             // the opening plays this structure, then takes it apart
+selectType(MOBILE ? null : 'P');
+if (!SKIP_INTRO) lockInput(true);
+if (MOBILE) document.getElementById('aboutNotice').hidden = false;                                          // nothing can be touched while the opening plays
 
-function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w,h,false); camera.aspect = w/h; if (follow && follow.fp) camera.fov = fpFov(); camera.updateProjectionMatrix(); queueTitle(); }
 addEventListener('resize', resize); resize();
+if (MOBILE) frame();                                    // fit the whole structure to the narrow screen
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(()=>{
+  if (capturing) return;
   const dt = Math.min(0.05, clock.getDelta());
   for (const w of walkers) if (peopleOn || w.me) stepWalker(w, dt);
   if (NET) NET.tick(dt);
+  if (intro.active) tickIntro();
+  if (!follow) { const d = camera.position.distanceTo(controls.target); scene.fog.near = Math.max(22, d*0.82); scene.fog.far = Math.max(55, d*2.05); }
   animGhost(dt);
   if (follow) updateFollow(dt); else controls.update();
   renderer.render(scene, camera);
 });
-window.__dbg = {UID, joinTogether, get NET(){return NET}, restore, snapshot, undo, removeModule, solidAt, stepWalker, isNode, nextNode, solidV, emptyV, get G(){return G}, scr:(v)=>{const p=W.localToWorld(v.clone()).project(camera);return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}, modules, walkers, T, place:(t,M)=>addModule(t,M), plan, candidates, get mods(){return modules}, get hp(){return hoverPlan}, get ci(){return candIdx}, get gv(){return ghost.visible}};
+window.__dbg = {MOBILE, touchCtl, keyCtl, get follow(){ return follow; }, savePhoto, held, STEER_SPEED, RUN_MULT, camera, controls, W, intro, title:{cv:titleCv, mesh:titleMesh, draw:drawTitle}, mat, UID, joinTogether, get NET(){return NET}, restore, snapshot, undo, removeModule, solidAt, stepWalker, isNode, nextNode, solidV, emptyV, get G(){return G}, scr:(v)=>{const p=W.localToWorld(v.clone()).project(camera);return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}, modules, walkers, T, place:(t,M)=>addModule(t,M), plan, candidates, get mods(){return modules}, get hp(){return hoverPlan}, get ci(){return candIdx}, get gv(){return ghost.visible}};
 }
 </script>
 </body>

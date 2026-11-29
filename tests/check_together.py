@@ -47,12 +47,14 @@ async def main():
             await pg.goto(url); await pg.wait_for_timeout(800); return pg
 
         A = await open_page(f'http://127.0.0.1:{PORT}/{PAGE}?net=bc')
+        await A.wait_for_function('!__dbg.intro.active', timeout=40000)        # the opening plays first and locks the dock
         n0 = await A.evaluate('__dbg.mods.length')
         await A.click('#bTogether'); await A.wait_for_timeout(300)
         room = await A.evaluate('location.hash'); check('room link in url', room.startswith('#r='))
         check('creator keeps the opening scene', await A.evaluate('__dbg.mods.length') == n0 and n0 > 0)
 
         B = await open_page(f'http://127.0.0.1:{PORT}/{PAGE}?net=bc{room}')
+        check('joiner gets no opening animation or spin', await B.evaluate('!__dbg.intro.active && !__dbg.title.mesh.visible && __dbg.W.rotation.z === 0'))
         check('joiner starts empty then adopts the room', await until(B, f'__dbg.mods.length === {n0}'))
         check('same piece ids on both', await A.evaluate(IDS) == await B.evaluate(IDS))
         check('each sees one friend', await until(A, '__dbg.NET && __dbg.NET.peers.size === 1') and await until(B, '__dbg.NET && __dbg.NET.peers.size === 1'))

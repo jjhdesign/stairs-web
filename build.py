@@ -16,6 +16,9 @@ importmap = {'imports': {'three': f'{base}/build/three.module.js', 'three/addons
 
 html = (ROOT / 'src/template.html').read_text(encoding='utf-8')
 html = html.replace('__SOUNDS__', (ROOT / 'data/sounds.json').read_text(encoding='utf-8'))
+html = html.replace('__TEXTURE__', (ROOT / 'data/texture.json').read_text(encoding='utf-8'))
+import base64
+html = html.replace('__FONT__', base64.b64encode((ROOT / 'assets/fonts/anton-latin.woff2').read_bytes()).decode())
 html = html.replace('__DATA__', (ROOT / 'data/modules.json').read_text(encoding='utf-8'))
 html = html.replace('__IMPORTMAP__', json.dumps(importmap))
 out = ROOT / 'dist' / ('local.html' if local else 'index.html')
