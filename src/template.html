@@ -117,10 +117,11 @@ body.intro-done .lbl,body.no-intro .lbl{display:none}
 @keyframes lblOut{from{opacity:1}to{opacity:0}}
 .lbl.l2{animation-name:lblIn2}body.intro-out .lbl.l2{animation-name:lblOut}
 @keyframes lblIn2{from{opacity:0;transform:translateX(-50%) translateY(6px)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes lblInV{from{opacity:0;transform:translateY(calc(-50% + 6px))}to{opacity:1;transform:translateY(-50%)}}
 @media (orientation:portrait){
   body.mobile .lbl{writing-mode:vertical-rl;font-size:max(9px,3.05vw)}                  /* turned a quarter, reading downwards, like the word */
   body.mobile .lbl.l1{left:2vw;right:auto;top:.94vh}
-  body.mobile .lbl.l2{left:calc(4.3vw - .5em);top:35.2vh;transform:none;animation-name:lblIn}
+  body.mobile .lbl.l2{left:calc(4.3vw - .5em);top:50%;transform:translateY(-50%);animation-name:lblInV}   /* centred on the screen's height */
   body.mobile .lbl.l3{left:2vw;right:auto;top:auto;bottom:1vh}
   body.mobile.intro-out .lbl.l2{animation-name:lblOut}                        /* the middle line leaves with the others (it used to replay its entrance) */
 }
@@ -801,11 +802,12 @@ const wGeo = (()=>{
   const head = new THREE.SphereGeometry(0.068, 14, 10); head.translate(0,0,0.45);
   return [body, head];
 })();
-const SPEED = 0.55, RES = 16, CLR = 8, TURN_H = 5, FLOOR_MARGIN = 24;
+const SQ = 2, SQ_REACH = 8;   // squeezed clearance: gaps under a module/over the floor are too low to stand tall in, but still passable
+const SPEED = 0.55, RES = 16, CLR = 8, TURN_H = 3, FLOOR_MARGIN = 24;
 // A person you steer walks 1.5 x as fast as before (it was SPEED*1.35), runs 1.8 x faster again while Shift or Ctrl is held, and can jump (Space):
 // a hop along the surface normal, 0.7 s long; in the air it may also step up a ledge of up to 4 voxels, which walking cannot.
 const RUN_STRIDE = 0.36;           // distance between footsteps while running (0.17 walking): running is faster but its steps are not 1.8 x as frequent
-const STEER_SPEED = SPEED*1.35*1.5, RUN_MULT = 1.8, JUMP_H = 0.2, JUMP_T = 0.7, KS = [0,1,-1,2,-2], KS_AIR = [0,1,-1,2,-2,3,-3,4,-4];
+const STEER_SPEED = SPEED*1.35*1.5, RUN_MULT = 1.8, JUMP_H = 0.2, JUMP_T = 0.7, KS = [0,1,-1,2,-2,3,-3,4,-4], KS_AIR = [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6];   // the arc block's ramp starts with a 4-voxel step, so walking reaches 4
 // From a top face (up = +z, the floor included) Space is a leap, not a hop: you leave the surface with the speed you had and gravity (GRAV) takes you
 // down wherever that is: the floor, a lower piece or the same top again. Walls stop you sideways, the edge of the floor area too. Sides and
 // undersides keep the plain hop above.
@@ -842,10 +844,10 @@ function solidV(x,y,z){
   return !!a && a[(x-cx*CH) + CH*((y-cy*CH) + CH*(z-cz*CH))] === 1;
 }
 function emptyV(x,y,z){ return z >= 0 && !solidV(x,y,z); }
-function isNode(x,y,z,u){
+function isNode(x,y,z,u,clr = CLR){
   const d = DIRS[u];
   if (!emptyV(x,y,z) || !solidV(x-d[0],y-d[1],z-d[2])) return false;
-  for (let k=1;k<=CLR;k++) if (!emptyV(x+d[0]*k, y+d[1]*k, z+d[2]*k)) return false;
+  for (let k=1;k<=clr;k++) if (!emptyV(x+d[0]*k, y+d[1]*k, z+d[2]*k)) return false;
   return true;
 }
 function solidAt(p){ if (!G) return false; return solidV(Math.floor(p.x*RES)-G.o.x, Math.floor(p.y*RES)-G.o.y, Math.floor(p.z*RES)-G.o.z); }
@@ -878,7 +880,7 @@ function lateralDirs(u){
 }
 const LAT = [0,1,2,3,4,5].map(lateralDirs);
 function nextNode(w, H = w.head, strict = false){
-  const n = w.node, d = DIRS[n.u], same = [], turns = [];
+  const n = w.node, d = DIRS[n.u], same = [], turns = [], cl = isNode(n.x,n.y,n.z,n.u) ? CLR : SQ;   // stuck in a low gap: move on with the low clearance
   for (const L of LAT[n.u]) {
     const len = Math.hypot(L[0],L[1],L[2]), dot = (L[0]*H.x + L[1]*H.y + L[2]*H.z)/len;
     for (const k of (len === 1 ? (w.air ? KS_AIR : KS) : [0])) {
@@ -886,9 +888,9 @@ function nextNode(w, H = w.head, strict = false){
       if (k>0) { let clear = true; for (let j=1;j<=k;j++) if (!emptyV(n.x+d[0]*j, n.y+d[1]*j, n.z+d[2]*j)) { clear = false; break; } if (!clear) continue; }   // head room for the climb
       if (len !== 1) {                         // diagonal only across open floor, never around a corner
         const ax = L.map((v,i)=>i===L.findIndex(q=>q!==0)?v:0), bx = L.map((v,i)=>ax[i]?0:v);
-        if (!isNode(n.x+ax[0],n.y+ax[1],n.z+ax[2],n.u) || !isNode(n.x+bx[0],n.y+bx[1],n.z+bx[2],n.u)) continue;
+        if (!isNode(n.x+ax[0],n.y+ax[1],n.z+ax[2],n.u,cl) || !isNode(n.x+bx[0],n.y+bx[1],n.z+bx[2],n.u,cl)) continue;
       }
-      if (isNode(x,y,z,n.u)) { same.push({x,y,z,u:n.u, dot, L, k}); break; }
+      if (isNode(x,y,z,n.u,cl)) { same.push({x,y,z,u:n.u, dot, L, k}); break; }
     }
     if (len !== 1) continue;
     const lu = dirIndex(new THREE.Vector3(...L));
@@ -896,16 +898,25 @@ function nextNode(w, H = w.head, strict = false){
     const cx = n.x+L[0]-d[0], cy = n.y+L[1]-d[1], cz = n.z+L[2]-d[2];
     let tallDrop = true, tallWall = true;                 // stair treads and risers are too small to turn onto
     for (let j=1;j<=TURN_H;j++) {
-      if (!solidV(n.x-d[0]*j, n.y-d[1]*j, n.z-d[2]*j) || !emptyV(n.x+L[0]-d[0]*j, n.y+L[1]-d[1]*j, n.z+L[2]-d[2]*j)) tallDrop = false;
+      if (!emptyV(n.x+L[0]-d[0]*j, n.y+L[1]-d[1]*j, n.z+L[2]-d[2]*j)) tallDrop = false;
     }
-    for (let j=0;j<=TURN_H;j++) if (!solidV(n.x+L[0]+d[0]*j, n.y+L[1]+d[1]*j, n.z+L[2]+d[2]*j)) tallWall = false;
-    if (tallDrop && emptyV(n.x+L[0], n.y+L[1], n.z+L[2]) && isNode(cx,cy,cz,lu)) turns.push({x:cx,y:cy,z:cz,u:lu, dot, L, head:[-d[0],-d[1],-d[2]]});
+    // a walkable step ahead always wins (it is tried first); turning over an edge or up a wall is only the way out when there is none, so a short lip is enough
+    if (!solidV(n.x-d[0], n.y-d[1], n.z-d[2])) tallDrop = false;
+    if (!solidV(n.x+L[0], n.y+L[1], n.z+L[2]) || !solidV(n.x+L[0]+d[0], n.y+L[1]+d[1], n.z+L[2]+d[2])) tallWall = false;
+    const floorNear = lu === 5 && n.z <= 3 && n.u !== 4;   // a wall's foot hangs a few voxels above the floor: step down onto the floor
+    if (tallDrop && emptyV(n.x+L[0], n.y+L[1], n.z+L[2]) && isNode(cx,cy,cz,lu,SQ)) turns.push({x:cx,y:cy,z:cz,u:lu, dot, L, head:[-d[0],-d[1],-d[2]]});
     // concave edge: a wall ahead, walk up onto it
-    if (tallWall && isNode(n.x,n.y,n.z,lu^1)) turns.push({x:n.x,y:n.y,z:n.z,u:lu^1, dot, L, head:[d[0],d[1],d[2]]});
+    // (a wedge between a curved/overhanging underside and the floor or a lower module is too low to stand in right where it narrows: slip along it to the first spot that is open enough)
+    if (tallWall || floorNear) for (let j=0;j<=SQ_REACH;j++) {
+      const sx = n.x+d[0]*j, sy = n.y+d[1]*j, sz = tallWall ? n.z+d[2]*j : 0;   // (stepping down to the floor: the target stands on z = 0)
+      if (!emptyV(sx,sy,sz)) { if (j) break; else continue; }
+      if (isNode(sx,sy,sz,lu^1,SQ)) { turns.push({x:sx,y:sy,z:sz,u:lu^1, dot, L, head:[d[0],d[1],d[2]]}); break; }
+    }
   }
   if (strict) {                               // steered by hand: go where asked, or stay put
     const back = c => w.prev && c.x===w.prev.x && c.y===w.prev.y && c.z===w.prev.z && c.u===w.prev.u;
     let pool = same.filter(c=>c.dot > 0.4 && !back(c)); if (!pool.length) pool = turns.filter(c=>c.dot > 0.6 && !back(c));
+    if (!pool.length && n.u !== 4) pool = same.filter(c=>c.dot > -0.05 && !back(c));   // on a wall or underside the surface often steps down sideways, not straight along the heading: slide along it
     let best = null; for (const c of pool) if (!best || c.dot > best.dot) best = c;
     return best;
   }
@@ -1079,7 +1090,7 @@ const showW = w => { w.g.visible = w.me ? !!w.node : peopleOn; };
 function balanceWalkers(){
   buildGrid();
   // my own character (in a shared room) is never removed, only hidden while there is nowhere to stand
-  for (const w of walkers.slice()) if (!G || !w.node || !isNode(w.node.x,w.node.y,w.node.z,w.node.u)) {
+  for (const w of walkers.slice()) if (!G || !w.node || !isNode(w.node.x,w.node.y,w.node.z,w.node.u,SQ)) {
     if (!placeWalker(w)) { if (w.me) w.node = null; else killWalker(w); }
     showW(w);
   }
@@ -1789,7 +1800,7 @@ renderer.setAnimationLoop(()=>{
   if (follow) updateFollow(dt); else controls.update();
   renderer.render(scene, camera);
 });
-window.__dbg = {MOBILE, touchCtl, keyCtl, get follow(){ return follow; }, savePhoto, held, STEER_SPEED, RUN_MULT, camera, controls, W, intro, title:{cv:titleCv, mesh:titleMesh, draw:drawTitle}, mat, UID, joinTogether, get NET(){return NET}, restore, snapshot, undo, removeModule, solidAt, stepWalker, isNode, nextNode, solidV, emptyV, get G(){return G}, scr:(v)=>{const p=W.localToWorld(v.clone()).project(camera);return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}, modules, walkers, T, place:(t,M)=>addModule(t,M), plan, candidates, get mods(){return modules}, get hp(){return hoverPlan}, get ci(){return candIdx}, get gv(){return ghost.visible}};
+window.__dbg = {addModule, clearAll, buildGrid, DIRS, RES, KS, MOBILE, touchCtl, keyCtl, get follow(){ return follow; }, savePhoto, held, STEER_SPEED, RUN_MULT, camera, controls, W, intro, title:{cv:titleCv, mesh:titleMesh, draw:drawTitle}, mat, UID, joinTogether, get NET(){return NET}, restore, snapshot, undo, removeModule, solidAt, stepWalker, isNode, nextNode, solidV, emptyV, get G(){return G}, scr:(v)=>{const p=W.localToWorld(v.clone()).project(camera);return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}, modules, walkers, T, place:(t,M)=>addModule(t,M), plan, candidates, get mods(){return modules}, get hp(){return hoverPlan}, get ci(){return candIdx}, get gv(){return ghost.visible}};
 }
 </script>
 </body>
